@@ -1,53 +1,36 @@
 name: Publish Web Build
-
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
+  workflow_dispatch: null
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: github-pages
   cancel-in-progress: false
-
 jobs:
   build:
     name: Verify and export web build
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v7
-
-      - name: Setup Godot 4.7.2
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.7.2
-          use-dotnet: false
-          include-templates: true
-
-      - name: Build web export
-        run: |
-          make build-web \
-            GODOT_VERSION="4.7.2" \
-            COI_SW_SHA="7b1d2a092d0d2dd2b7270b6f12f13605de26f214" \
-            COI_SW_SHA256="e97bbac6017322d48aa54a5bc7ce473c725a4b7376ff245002e0ba71c3dcdd7e" \
-            GIT_SHA="$(printf '%s' "$GITHUB_SHA" | cut -c1-7)"
-
-      - name: Prepare site
-        run: touch build/web/.nojekyll
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v6
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: build/web
-
+    - name: Check out source
+      uses: actions/checkout@v7
+    - name: Setup Godot 4.7.2
+      uses: chickensoft-games/setup-godot@v2
+      with:
+        version: 4.7.2
+        use-dotnet: false
+        include-templates: true
+    - name: Build web export
+      run: "make build-web \\\n  GODOT_VERSION=\"4.7.2\" \\\n  COI_SW_SHA=\"7b1d2a092d0d2dd2b7270b6f12f13605de26f214\" \\\n  COI_SW_SHA256=\"e97bbac6017322d48aa54a5bc7ce473c725a4b7376ff245002e0ba71c3dcdd7e\" \\\n  GIT_SHA=\"$(printf '%s' \"$GITHUB_SHA\" | cut -c1-7)\"\n"
+    - name: Prepare site
+      run: touch build/web/.nojekyll
+    - name: Configure GitHub Pages
+      uses: actions/configure-pages@v6
+    - name: Upload Pages artifact
+      uses: actions/upload-pages-artifact@v5
+      with:
+        path: build/web
   deploy:
     name: Deploy to GitHub Pages
     needs: build
@@ -56,6 +39,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy Pages artifact
-        id: deployment
-        uses: actions/deploy-pages@v5
+    - name: Deploy Pages artifact
+      id: deployment
+      uses: actions/deploy-pages@v5

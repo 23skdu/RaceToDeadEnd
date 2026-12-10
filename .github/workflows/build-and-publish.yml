@@ -1,130 +1,118 @@
-name: "Build and Publish"
-
+name: Build and Publish
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - "v*"
-  pull_request:
-    branches:
-      - main
-  workflow_dispatch:
-
+  workflow_dispatch: null
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 permissions:
   contents: write
-
 env:
-  GODOT_VERSION: "4.7.2"
-  GUT_VERSION: "9.7.1"
-  COI_SW_SHA: "7b1d2a092d0d2dd2b7270b6f12f13605de26f214"
-  COI_SW_SHA256: "e97bbac6017322d48aa54a5bc7ce473c725a4b7376ff245002e0ba71c3dcdd7e"
-
+  GODOT_VERSION: 4.7.2
+  GUT_VERSION: 9.7.1
+  COI_SW_SHA: 7b1d2a092d0d2dd2b7270b6f12f13605de26f214
+  COI_SW_SHA256: e97bbac6017322d48aa54a5bc7ce473c725a4b7376ff245002e0ba71c3dcdd7e
 jobs:
   test:
     name: Test & Verify
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7
+    - name: Checkout Source Code
+      uses: actions/checkout@v7
+    - name: Setup Godot ${{ env.GODOT_VERSION }}
+      uses: chickensoft-games/setup-godot@v2
+      with:
+        version: ${{ env.GODOT_VERSION }}
+        use-dotnet: false
+        include-templates: false
+    - name: Cache GUT Addon
+      uses: actions/cache@v6
+      with:
+        path: addons/gut
+        key: gut-${{ env.GUT_VERSION }}
+    - name: Install GUT & Run Checks
+      run: 'make check
 
-      - name: Setup Godot ${{ env.GODOT_VERSION }}
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: ${{ env.GODOT_VERSION }}
-          use-dotnet: false
-          include-templates: false
-
-      - name: Cache GUT Addon
-        uses: actions/cache@v6
-        with:
-          path: addons/gut
-          key: gut-${{ env.GUT_VERSION }}
-
-      - name: Install GUT & Run Checks
-        run: |
-          make check
-
+        '
   build:
     name: Build Release Artifacts
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7
+    - name: Checkout Source Code
+      uses: actions/checkout@v7
+    - name: Setup Godot ${{ env.GODOT_VERSION }}
+      uses: chickensoft-games/setup-godot@v2
+      with:
+        version: ${{ env.GODOT_VERSION }}
+        use-dotnet: false
+        include-templates: true
+    - name: Export Web Build
+      run: 'make build-web GODOT_VERSION="${{ env.GODOT_VERSION }}" COI_SW_SHA="${{ env.COI_SW_SHA }}" COI_SW_SHA256="${{ env.COI_SW_SHA256 }}" GIT_SHA="${GITHUB_SHA::7}"
 
-      - name: Setup Godot ${{ env.GODOT_VERSION }}
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: ${{ env.GODOT_VERSION }}
-          use-dotnet: false
-          include-templates: true
+        '
+    - name: Export Desktop Builds (Linux, Windows & macOS)
+      run: 'make build-linux build-windows build-macos GODOT_VERSION="${{ env.GODOT_VERSION }}" GIT_SHA="${GITHUB_SHA::7}"
 
-      - name: Export Web Build
-        run: |
-          make build-web GODOT_VERSION="${{ env.GODOT_VERSION }}" COI_SW_SHA="${{ env.COI_SW_SHA }}" COI_SW_SHA256="${{ env.COI_SW_SHA256 }}" GIT_SHA="${GITHUB_SHA::7}"
+        tar -czf build/RaceToDeadEnd-linux-x86_64.tar.gz -C build/linux .
 
-      - name: Export Desktop Builds (Linux, Windows & macOS)
-        run: |
-          make build-linux build-windows build-macos GODOT_VERSION="${{ env.GODOT_VERSION }}" GIT_SHA="${GITHUB_SHA::7}"
-          tar -czf build/RaceToDeadEnd-linux-x86_64.tar.gz -C build/linux .
-          (cd build/windows && zip -r ../RaceToDeadEnd-windows-x86_64.zip .)
-          cp build/macos/RaceToDeadEnd.zip build/RaceToDeadEnd-macos.zip
+        (cd build/windows && zip -r ../RaceToDeadEnd-windows-x86_64.zip .)
 
-      - name: Upload Web Artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: web-build
-          path: build/web
+        cp build/macos/RaceToDeadEnd.zip build/RaceToDeadEnd-macos.zip
 
-      - name: Upload Desktop Artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: desktop-builds
-          path: |
-            build/RaceToDeadEnd-linux-x86_64.tar.gz
-            build/RaceToDeadEnd-windows-x86_64.zip
-            build/RaceToDeadEnd-macos.zip
+        '
+    - name: Upload Web Artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: web-build
+        path: build/web
+    - name: Upload Desktop Artifacts
+      uses: actions/upload-artifact@v7
+      with:
+        name: desktop-builds
+        path: 'build/RaceToDeadEnd-linux-x86_64.tar.gz
 
+          build/RaceToDeadEnd-windows-x86_64.zip
+
+          build/RaceToDeadEnd-macos.zip
+
+          '
   publish:
     name: Publish Web & Release
     needs: build
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v7
+    - name: Checkout Source Code
+      uses: actions/checkout@v7
+    - name: Download Web Artifact
+      uses: actions/download-artifact@v8
+      with:
+        name: web-build
+        path: build/web
+    - name: Download Desktop Artifacts for Release
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: actions/download-artifact@v8
+      with:
+        name: desktop-builds
+        path: dist
+    - name: Package Web Build for Release
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: 'mkdir -p dist
 
-      - name: Download Web Artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: web-build
-          path: build/web
+        (cd build/web && zip -r ../../dist/RaceToDeadEnd-web.zip .)
 
-      - name: Download Desktop Artifacts for Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: actions/download-artifact@v8
-        with:
-          name: desktop-builds
-          path: dist
+        '
+    - name: Create GitHub Release
+      if: startsWith(github.ref, 'refs/tags/v')
+      uses: softprops/action-gh-release@v3
+      with:
+        files: 'dist/RaceToDeadEnd-web.zip
 
-      - name: Package Web Build for Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          mkdir -p dist
-          (cd build/web && zip -r ../../dist/RaceToDeadEnd-web.zip .)
+          dist/RaceToDeadEnd-linux-x86_64.tar.gz
 
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            dist/RaceToDeadEnd-web.zip
-            dist/RaceToDeadEnd-linux-x86_64.tar.gz
-            dist/RaceToDeadEnd-windows-x86_64.zip
-            dist/RaceToDeadEnd-macos.zip
-          generate_release_notes: true
+          dist/RaceToDeadEnd-windows-x86_64.zip
+
+          dist/RaceToDeadEnd-macos.zip
+
+          '
+        generate_release_notes: true
