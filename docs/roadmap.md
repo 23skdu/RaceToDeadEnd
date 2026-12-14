@@ -1,5 +1,8 @@
 # Race to Dead End - 15-Point Performance, Fidelity & Content Roadmap
 
+This project is released under the [Unlicense](https://unlicense.org).
+
+
 This roadmap supersedes the previous technical roadmap. It is derived from a deep analysis of Spy Hunter-style vehicular combat games and the full Godot 4.7.2 feature set (see [genre-analysis.md](genre-analysis.md)). The goal is to push **performance, graphic resolution, and sound fidelity** to the ceiling of what Godot 4.7.2 can deliver, while adding **more soundtracks and skins**.
 
 ## Current Baseline (`v0.2.7`)
