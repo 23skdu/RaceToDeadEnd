@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const RoadmapFx = preload("res://scripts/utils/RoadmapFx.gd")
+
 signal post_processing_toggled(enabled: bool)
 
 const SHADER_PATH: String = "res://shaders/post_processing.gdshader"
@@ -48,11 +50,18 @@ func _setup_rect() -> void:
 func _apply_uniforms() -> void:
 	if not _material:
 		return
+	# Reduced motion calms the flicker-heavy passes (roadmap step 8).
+	var motion := RoadmapFx.motion_scale()
 	_material.set_shader_parameter("scanline_intensity", scanline_intensity)
 	_material.set_shader_parameter("vignette_intensity", vignette_intensity)
-	_material.set_shader_parameter("chromatic_aberration", chromatic_aberration)
+	_material.set_shader_parameter("chromatic_aberration", chromatic_aberration * motion)
 	_material.set_shader_parameter("bloom_intensity", bloom_intensity)
-	_material.set_shader_parameter("film_grain", film_grain)
+	_material.set_shader_parameter("film_grain", film_grain * motion)
+
+## Re-apply uniforms/visibility after a setting (e.g. reduced motion) changes.
+func refresh_post_processing() -> void:
+	_apply_uniforms()
+	_update_visibility()
 
 func set_enabled(value: bool) -> void:
 	enabled = value

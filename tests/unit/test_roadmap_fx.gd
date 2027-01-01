@@ -125,6 +125,18 @@ func test_explosion_flash_helper_is_gated() -> void:
 	SettingsManager.set_feature_enabled(RoadmapFx.FEATURE_LIGHTING_EFFECTS, false)
 	assert_null(RoadmapFx.spawn_explosion_flash(player.get_parent(), Vector2.ZERO), "Flash helper should be gated")
 
+func test_reduce_motion_helpers_gate_motion_scale():
+	var original: Variant = SettingsManager.get_roadmap_value(RoadmapFx.KEY_REDUCE_MOTION, false)
+	SettingsManager.set_roadmap_value(RoadmapFx.KEY_REDUCE_MOTION, true)
+	assert_true(RoadmapFx.reduce_motion_enabled())
+	assert_almost_eq(RoadmapFx.motion_scale(), RoadmapFx.REDUCED_MOTION_SCALE, 0.0001)
+	SettingsManager.set_roadmap_value(RoadmapFx.KEY_REDUCE_MOTION, false)
+	assert_false(RoadmapFx.reduce_motion_enabled())
+	assert_almost_eq(RoadmapFx.motion_scale(), 1.0, 0.0001)
+	SettingsManager.set_roadmap_value(RoadmapFx.KEY_REDUCE_MOTION, "true")
+	assert_true(RoadmapFx.reduce_motion_enabled(), "String 'true' should count as enabled")
+	SettingsManager.set_roadmap_value(RoadmapFx.KEY_REDUCE_MOTION, original)
+
 func test_explosion_flash_pool_reuses_released_lights():
 	var player: Node = _create_player()
 	var host: Node = player.get_parent()

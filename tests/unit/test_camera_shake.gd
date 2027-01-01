@@ -7,8 +7,19 @@ func before_all():
 	CameraShakeScript = load("res://scripts/autoload/CameraShake.gd")
 
 func before_each():
+	SettingsManager.set_roadmap_value("reduce_motion", false)
 	_cam_shake = CameraShakeScript.new()
 	add_child_autofree(_cam_shake)
+
+func test_shake_scales_down_with_reduced_motion():
+	SettingsManager.set_roadmap_value("reduce_motion", true)
+	_cam_shake.shake(0.5, 0.3, 16.0)
+	assert_almost_eq(_cam_shake._trauma, 0.075, 0.0001, "Reduced motion should scale trauma to 15%")
+	assert_almost_eq(_cam_shake._max_offset, 2.4, 0.0001, "Reduced motion should scale max offset to 15%")
+	SettingsManager.set_roadmap_value("reduce_motion", false)
+	_cam_shake.shake(0.5, 0.3, 16.0)
+	assert_almost_eq(_cam_shake._trauma, 0.5, 0.0001, "Full motion should restore the requested trauma")
+	assert_almost_eq(_cam_shake._max_offset, 16.0, 0.0001)
 
 func test_shake_sets_trauma():
 	_cam_shake.shake(0.5, 0.3, 8.0)

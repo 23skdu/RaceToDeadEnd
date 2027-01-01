@@ -614,7 +614,7 @@ func _show_rich_floating_text(pos: Vector2, text: String, color: Color, size: in
 			popup.get_parent().remove_child(popup)
 		score_popup_container.add_child(popup)
 	var tween := create_tween()
-	tween.tween_property(popup, "position:y", pos.y - 40.0, 0.6)
+	tween.tween_property(popup, "position:y", pos.y - 40.0 * RoadmapFx.motion_scale(), 0.6)
 	tween.tween_property(popup, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(_return_rich_popup_label.bind(popup))
 
@@ -812,7 +812,7 @@ func _show_floating_text(pos: Vector2, text: String, color: Color, size: int = 1
 			popup.get_parent().remove_child(popup)
 		score_popup_container.add_child(popup)
 	var tween = create_tween()
-	tween.tween_property(popup, "position:y", pos.y - 40.0, 0.6)
+	tween.tween_property(popup, "position:y", pos.y - 40.0 * RoadmapFx.motion_scale(), 0.6)
 	tween.tween_property(popup, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(_return_popup_label.bind(popup))
 
@@ -828,7 +828,7 @@ func _on_score_popped(pos: Vector2, _points: int, label: String) -> void:
 			popup.get_parent().remove_child(popup)
 		score_popup_container.add_child(popup)
 	var tween = create_tween()
-	tween.tween_property(popup, "position:y", pos.y - 60.0, 0.8)
+	tween.tween_property(popup, "position:y", pos.y - 60.0 * RoadmapFx.motion_scale(), 0.8)
 	tween.tween_property(popup, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(_return_popup_label.bind(popup))
 

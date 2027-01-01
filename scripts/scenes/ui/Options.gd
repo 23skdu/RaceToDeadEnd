@@ -144,6 +144,8 @@ func _on_colorblind_selected(index: int) -> void:
 
 func _on_reduce_motion_toggled(enabled: bool) -> void:
 	SettingsManager.set_roadmap_value("reduce_motion", enabled)
+	if PostProcessing and PostProcessing.has_method("refresh_post_processing"):
+		PostProcessing.refresh_post_processing()
 	if _accessibility:
 		_accessibility.announce(_t("R2DE_REDUCE_MOTION") + ": " + str(enabled))
 

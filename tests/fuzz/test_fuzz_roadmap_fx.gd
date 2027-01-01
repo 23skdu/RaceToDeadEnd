@@ -139,6 +139,17 @@ func test_fuzz_flash_light_and_occluder_toggles() -> void:
 		add_child_autofree(occluder)
 		assert_not_null(occluder, "Invalid points should still produce an occluder")
 
+func test_fuzz_reduce_motion_values() -> void:
+	var original: Variant = SettingsManager.get_roadmap_value(RoadmapFx.KEY_REDUCE_MOTION, false)
+	for value in [true, false, 1, 0, "true", "false", "yes", "no", "", 2.5, null]:
+		SettingsManager.set_roadmap_value(RoadmapFx.KEY_REDUCE_MOTION, value)
+		var expected: bool = (typeof(value) == TYPE_BOOL and bool(value)) \
+			or (typeof(value) == TYPE_INT and int(value) != 0) \
+			or (typeof(value) == TYPE_STRING and String(value).to_lower() in ["true", "1", "yes"])
+		assert_eq(RoadmapFx.reduce_motion_enabled(), expected, "reduce_motion=%s" % str(value))
+		assert_almost_eq(RoadmapFx.motion_scale(), RoadmapFx.REDUCED_MOTION_SCALE if expected else 1.0, 0.0001)
+	SettingsManager.set_roadmap_value(RoadmapFx.KEY_REDUCE_MOTION, original)
+
 func test_fuzz_bullet_and_enemy_visual_interpolation() -> void:
 	var bullet = load("res://scenes/weapons/Bullet.tscn").instantiate()
 	add_child_autofree(bullet)

@@ -11,6 +11,8 @@ const FEATURE_MOTION_INTERPOLATION: String = "motion_interpolation_enabled"
 const FEATURE_HDR_LIGHTING: String = "hdr_tonemapping"
 
 const PARTICLE_SCALE_SETTING: String = "particle_scale"
+const KEY_REDUCE_MOTION: String = "reduce_motion"
+const REDUCED_MOTION_SCALE: float = 0.15
 const MAX_PARTICLE_AMOUNT: int = 16384
 const LUT_SIZE: int = 16
 
@@ -45,6 +47,23 @@ static func hdr_lighting_enabled() -> bool:
 		return false
 	return SettingsManager.is_feature_enabled(FEATURE_HDR_LIGHTING, true)
 
+
+static func reduce_motion_enabled() -> bool:
+	if not SettingsManager:
+		return false
+	var raw: Variant = SettingsManager.get_roadmap_value(KEY_REDUCE_MOTION, false)
+	if typeof(raw) == TYPE_BOOL:
+		return bool(raw)
+	if typeof(raw) == TYPE_INT:
+		return int(raw) != 0
+	if typeof(raw) == TYPE_STRING:
+		return (raw as String).to_lower() in ["true", "1", "yes"]
+	return false
+
+## Motion intensity multiplier: 1.0 normally, REDUCED_MOTION_SCALE when the
+## player enabled reduced motion in Options (roadmap step 8).
+static func motion_scale() -> float:
+	return REDUCED_MOTION_SCALE if reduce_motion_enabled() else 1.0
 
 static func scaled_particle_amount(base_amount: int, scale_override: float = -1.0) -> int:
 	var scale: float = scale_override

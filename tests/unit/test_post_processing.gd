@@ -5,6 +5,7 @@ const PostProcessingScript = preload("res://scripts/autoload/PostProcessing.gd")
 var _pp
 
 func before_each() -> void:
+	SettingsManager.set_roadmap_value("reduce_motion", false)
 	_pp = PostProcessingScript.new()
 	_pp.enabled = false
 	add_child_autofree(_pp)
@@ -40,4 +41,12 @@ func test_post_processing_uniforms_apply() -> void:
 	assert_eq(_pp._material.get_shader_parameter("vignette_intensity"), 0.5)
 	assert_eq(_pp._material.get_shader_parameter("chromatic_aberration"), 0.003)
 	assert_eq(_pp._material.get_shader_parameter("bloom_intensity"), 0.4)
+	assert_eq(_pp._material.get_shader_parameter("film_grain"), 0.08)
+	SettingsManager.set_roadmap_value("reduce_motion", true)
+	_pp.refresh_post_processing()
+	assert_almost_eq(float(_pp._material.get_shader_parameter("film_grain")), 0.08 * 0.15, 0.0001, "Reduced motion should calm film grain")
+	assert_almost_eq(float(_pp._material.get_shader_parameter("chromatic_aberration")), 0.003 * 0.15, 0.0001, "Reduced motion should calm chromatic aberration")
+	assert_eq(_pp._material.get_shader_parameter("bloom_intensity"), 0.4, "Bloom stays unscaled")
+	SettingsManager.set_roadmap_value("reduce_motion", false)
+	_pp.refresh_post_processing()
 	assert_eq(_pp._material.get_shader_parameter("film_grain"), 0.08)
