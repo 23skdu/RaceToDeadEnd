@@ -155,6 +155,8 @@ func test_fuzz_bullet_and_enemy_visual_interpolation() -> void:
 	add_child_autofree(bullet)
 	var bunny = load("res://scenes/enemies/Bunny.tscn").instantiate()
 	add_child_autofree(bunny)
+	var civilian = load("res://scenes/enemies/Civilian.tscn").instantiate()
+	add_child_autofree(civilian)
 	for i in 12:
 		SettingsManager.set_feature_enabled(RoadmapFx.FEATURE_MOTION_INTERPOLATION, i % 2 == 0)
 		var point := Vector2(_rng.randf_range(-400.0, 400.0), _rng.randf_range(-400.0, 400.0))
@@ -173,3 +175,10 @@ func test_fuzz_bullet_and_enemy_visual_interpolation() -> void:
 		bunny._apply_visual_interpolation()
 		var expected_enemy: Vector2 = bunny.sprite_visual_offset + ((point - bunny.global_position) if RoadmapFx.motion_interpolation_enabled() else Vector2.ZERO)
 		assert_eq(bunny.sprite.position, expected_enemy)
+		civilian.global_position = Vector2(_rng.randf_range(-400.0, 400.0), _rng.randf_range(-400.0, 400.0))
+		civilian._prev_global_pos = point
+		civilian._target_global_pos = point
+		civilian._interpolation_ready = true
+		civilian._apply_visual_interpolation()
+		var expected_civilian: Vector2 = (point - civilian.global_position) if RoadmapFx.motion_interpolation_enabled() else Vector2.ZERO
+		assert_eq(civilian.sprite.position, expected_civilian)

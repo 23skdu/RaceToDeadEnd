@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+const RoadmapFx = preload("res://scripts/utils/RoadmapFx.gd")
+
 signal exited_safely
 signal hit_by_player
 
@@ -8,6 +10,10 @@ var direction: float = 1.0
 var _protect_bonus_awarded: bool = false
 var _lane: int = 0
 var _player: Node = null
+var _prev_global_pos: Vector2 = Vector2.ZERO
+var _target_global_pos: Vector2 = Vector2.ZERO
+var _interpolation_ready: bool = false
+var _last_capture_frame: int = -1
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var collision: CollisionShape2D = $CollisionShape2D
@@ -26,6 +32,37 @@ func init(start_lane: int, base_speed: float, travel_dir: float, player_ref: Nod
 
 	var lane_x = Constants.LANE_POSITIONS[start_lane] if start_lane < Constants.LANE_POSITIONS.size() else 0.0
 	global_position = Vector2(lane_x, 0)
+	_reset_interpolation()
+
+func _reset_interpolation() -> void:
+	_interpolation_ready = false
+	_prev_global_pos = Vector2.ZERO
+	_target_global_pos = Vector2.ZERO
+	_last_capture_frame = -1
+	if is_instance_valid(sprite):
+		sprite.position = Vector2.ZERO
+
+func _capture_interpolated_position() -> void:
+	_prev_global_pos = _target_global_pos if _interpolation_ready else global_position
+	_target_global_pos = global_position
+	_interpolation_ready = true
+	_last_capture_frame = Engine.get_physics_frames()
+
+func get_interpolated_global_position() -> Vector2:
+	if not _interpolation_ready or not RoadmapFx.motion_interpolation_enabled():
+		return global_position
+	var alpha: float = clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
+	return _prev_global_pos.lerp(_target_global_pos, alpha)
+
+func _apply_visual_interpolation() -> void:
+	if not is_instance_valid(sprite):
+		return
+	sprite.position = get_interpolated_global_position() - global_position
+
+func _process(_delta: float) -> void:
+	if Engine.get_physics_frames() != _last_capture_frame:
+		_capture_interpolated_position()
+	_apply_visual_interpolation()
 
 func _generate_sprite_texture() -> void:
 	var img = Image.create(8, 16, false, Image.FORMAT_RGBA8)
@@ -58,6 +95,7 @@ func take_damage(_amount: int = 1) -> void:
 	hit_by_player.emit()
 
 func on_pool_acquire() -> void:
+	_reset_interpolation()
 	if sprite and not sprite.texture:
 		_generate_sprite_texture()
 	_protect_bonus_awarded = false
@@ -67,6 +105,7 @@ func on_pool_acquire() -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 
 func on_pool_release() -> void:
+	_reset_interpolation()
 	_protect_bonus_awarded = false
 	_player = null
 	velocity = Vector2.ZERO

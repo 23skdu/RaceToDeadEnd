@@ -7,6 +7,25 @@ func _create_civilian():
 	add_child_autofree(c)
 	return c
 
+func test_civilian_sprite_interpolates_between_physics_ticks():
+	var c = _create_civilian()
+	c.init(1, 200.0, 1.0)
+	assert_false(c._interpolation_ready, "init should reset interpolation capture")
+	c.global_position = Vector2(10, 20)
+	c._prev_global_pos = Vector2(10, 120)
+	c._target_global_pos = Vector2(10, 120)
+	c._interpolation_ready = true
+	c._apply_visual_interpolation()
+	assert_eq(c.sprite.position, Vector2(0, 100), "Sprite should offset toward the interpolated position")
+	var prev_enabled := SettingsManager.is_feature_enabled("motion_interpolation_enabled", true)
+	SettingsManager.set_feature_enabled("motion_interpolation_enabled", false)
+	c._apply_visual_interpolation()
+	assert_eq(c.sprite.position, Vector2.ZERO, "Disabled interpolation should leave the sprite unoffset")
+	SettingsManager.set_feature_enabled("motion_interpolation_enabled", prev_enabled)
+	c.on_pool_release()
+	assert_false(c._interpolation_ready, "Pool release should reset interpolation capture")
+	assert_eq(c.sprite.position, Vector2.ZERO)
+
 func test_ready_sets_collision_layer():
 	var c = _create_civilian()
 	c._ready()
