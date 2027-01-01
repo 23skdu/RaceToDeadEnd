@@ -710,6 +710,8 @@ func _show_pause_options() -> void:
 	get_tree().paused = true
 	_options_menu = preload("res://scenes/ui/Options.tscn").instantiate()
 	add_child(_options_menu)
+	if _options_menu.has_signal("resolution_changed") and not _options_menu.resolution_changed.is_connected(apply_resolution):
+		_options_menu.resolution_changed.connect(apply_resolution)
 	_options_menu.back_to_menu_requested.connect(func():
 		if _options_menu:
 			_options_menu.queue_free()

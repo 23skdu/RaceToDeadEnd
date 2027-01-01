@@ -202,5 +202,29 @@ func test_options_has_resolution_selector():
 	var options = _create_options()
 	var res_btn: OptionButton = options.get_node_or_null("Panel/TabContainer/AudioTab/ResolutionRow/ResolutionOption")
 	assert_not_null(res_btn, "AudioTab should have ResolutionOption")
-	assert_eq(res_btn.item_count, 4, "Should offer 4 resolution options")
-	assert_gt(res_btn.item_count, 0)
+	assert_eq(res_btn.item_count, 7, "Should offer every supported resolution incl. ultrawide")
+	var offered: Array = []
+	for i in res_btn.item_count:
+		offered.append(res_btn.get_item_metadata(i))
+	assert_true(offered.has(Vector2i(2560, 1080)), "Ultrawide preset should be offered")
+	assert_true(offered.has(Vector2i(3440, 1440)), "Ultrawide preset should be offered")
+	assert_true(offered.has(Vector2i(3840, 1080)), "Super-ultrawide preset should be offered")
+
+func test_options_resolution_selection_persists_and_emits():
+	var options = _create_options()
+	watch_signals(options)
+	var res_btn: OptionButton = options.get_node("Panel/TabContainer/AudioTab/ResolutionRow/ResolutionOption")
+	var target_idx := -1
+	for i in res_btn.item_count:
+		if res_btn.get_item_metadata(i) == Vector2i(3440, 1440):
+			target_idx = i
+	assert_gt(target_idx, -1, "3440x1440 preset should exist")
+	options._on_resolution_selected(target_idx)
+	assert_eq(str(SettingsManager.get_roadmap_value("resolution", "")), "3440x1440", "Selection should persist the sanitized resolution")
+	assert_signal_emitted_with_parameters(options, "resolution_changed", [Vector2i(3440, 1440)])
+	options._on_resolution_selected(9999)
+	assert_eq(str(SettingsManager.get_roadmap_value("resolution", "")), "3440x1440", "Out-of-range index should be ignored")
+	SettingsManager.set_roadmap_value("resolution", "99999x1")
+	var fresh = _create_options()
+	var fresh_btn: OptionButton = fresh.get_node("Panel/TabContainer/AudioTab/ResolutionRow/ResolutionOption")
+	assert_eq(fresh_btn.get_item_metadata(fresh_btn.selected), Vector2i(3840, 2160), "Oversized saved resolution should sanitize to the max preset")

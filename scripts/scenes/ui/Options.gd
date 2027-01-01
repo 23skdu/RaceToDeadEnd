@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 signal back_to_menu_requested
+signal resolution_changed(resolution: Vector2i)
 
 const LocalizationUtilScript = preload("res://scripts/utils/LocalizationUtil.gd")
 const AccessibilityUtilScript = preload("res://scripts/utils/AccessibilityUtil.gd")
@@ -40,13 +41,6 @@ var _localization = null
 var _accessibility = null
 var _locale_codes: Array[String] = []
 var _colorblind_modes: Array[String] = ["none", "protanopia", "deuteranopia", "tritanopia"]
-
-const RESOLUTION_OPTIONS: Array[Dictionary] = [
-	{"label": "1280x720 (HD)", "size": Vector2i(1280, 720)},
-	{"label": "1920x1080 (Full HD)", "size": Vector2i(1920, 1080)},
-	{"label": "2560x1440 (QHD)", "size": Vector2i(2560, 1440)},
-	{"label": "3840x2160 (4K UHD)", "size": Vector2i(3840, 2160)},
-]
 
 func _ready() -> void:
 	_localization = LocalizationUtilScript.new()
@@ -461,6 +455,26 @@ func _on_music_track_selected(index: int) -> void:
 	if AudioManager and AudioManager.has_method("set_music_track"):
 		AudioManager.set_music_track(track_id)
 
+func _resolution_label(sz: Vector2i) -> String:
+	var category := RoadmapWorld.aspect_category(
+		RoadmapWorld.aspect_ratio(float(sz.x), float(sz.y)))
+	var suffix := ""
+	match category:
+		"super_ultrawide":
+			suffix = " (Super Ultrawide)"
+		"ultrawide":
+			suffix = " (Ultrawide)"
+		_:
+			if sz.x >= 3840:
+				suffix = " (4K UHD)"
+			elif sz.x >= 2560:
+				suffix = " (QHD)"
+			elif sz.x >= 1920:
+				suffix = " (Full HD)"
+			else:
+				suffix = " (HD)"
+	return RoadmapWorld.resolution_to_string(sz) + suffix
+
 func _setup_resolution_selector() -> void:
 	var audio_tab = get_node_or_null("Panel/TabContainer/AudioTab")
 	if not audio_tab:
@@ -477,13 +491,15 @@ func _setup_resolution_selector() -> void:
 	_resolution_option.name = "ResolutionOption"
 	_resolution_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_resolution_option.tooltip_text = "Supported display modes: " + str(RoadmapWorld.SUPPORTED_RESOLUTIONS.size())
-	var current_size := DisplayServer.window_get_size()
+	var saved: Variant = SettingsManager.get_roadmap_value(RoadmapWorld.KEY_RESOLUTION, "")
+	var current_size := RoadmapWorld.sanitize_resolution(saved) \
+		if saved != null and not (saved is String and (saved as String).is_empty()) \
+		else DisplayServer.window_get_size()
 	var selected_idx := 0
-	for i in RESOLUTION_OPTIONS.size():
-		var opt := RESOLUTION_OPTIONS[i]
-		_resolution_option.add_item(str(opt["label"]), i)
-		_resolution_option.set_item_metadata(i, opt["size"])
-		var sz: Vector2i = opt["size"]
+	for i in RoadmapWorld.SUPPORTED_RESOLUTIONS.size():
+		var sz: Vector2i = RoadmapWorld.SUPPORTED_RESOLUTIONS[i]
+		_resolution_option.add_item(_resolution_label(sz), i)
+		_resolution_option.set_item_metadata(i, sz)
 		if sz == current_size:
 			selected_idx = i
 	_resolution_option.select(selected_idx)
@@ -494,9 +510,23 @@ func _setup_resolution_selector() -> void:
 func _on_resolution_selected(index: int) -> void:
 	if not is_instance_valid(_resolution_option):
 		return
-	var sz: Vector2i = _resolution_option.get_item_metadata(index)
-	if sz.x > 0 and sz.y > 0:
-		DisplayServer.window_set_size(sz)
+	if index < 0 or index >= _resolution_option.item_count:
+		return
+	var raw: Variant = _resolution_option.get_item_metadata(index)
+	var sanitized := RoadmapWorld.sanitize_resolution(raw)
+	SettingsManager.set_roadmap_value(
+		RoadmapWorld.KEY_RESOLUTION, RoadmapWorld.resolution_to_string(sanitized))
+	# Apply immediately when Options is hosted by Game (pause menu); when it is
+	# hosted by Main the persisted value is applied by Game on its next start.
+	var ancestor: Node = get_parent()
+	while is_instance_valid(ancestor):
+		if ancestor.has_method("apply_resolution"):
+			ancestor.call("apply_resolution", sanitized)
+			break
+		ancestor = ancestor.get_parent()
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_size(sanitized)
+	resolution_changed.emit(sanitized)
 
 func _setup_touch_toggle() -> void:
 	var audio_tab = get_node_or_null("Panel/TabContainer/AudioTab")
