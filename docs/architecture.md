@@ -97,7 +97,7 @@ res://
 - Game speed scales: `BASE_SPEED + (tier - 1) * SPEED_PER_TIER` (cap at 600)
 - Wave interval decreases with tier: `BASE - (tier - 1) * 0.3` (min 2s)
 - Weather escalates at tiers 5, 8, 12 (rain → acid rain → storm)
-- Boss waves every 3000 score points; `bosses_killed` tracks defeated bosses
+- Boss waves every 3000 score points, cycling Cyber Bunny → Giant Biker → War Rig → Void Drone → repeat; each cycle scales boss HP and score by +25% (cap cycle 8). `bosses_killed` tracks defeated main bosses (Sasquatch mini-boss kills emit `mini_boss_defeated` and do not increment it)
 
 ### Enemy Gating
 - Bunny enemies are the only enemy type before the 1st boss kill (`bosses_killed < 1`)
@@ -136,11 +136,12 @@ res://
 - `AccessibilityUtil.gd` provides headless-safe `AccessibilityServer` bridging, focus chains/grids, control descriptions, announcements and high-contrast/colorblind palette application
 - `OnlineLeaderboard.gd` wraps an `HTTPRequest` child, configurable endpoint/timeout, and falls back to the encrypted `GameManager.leaderboard` on any failure
 - All 17 roadmap features are gated by `SettingsManager.is_feature_enabled()` keys in the canonical registry `Constants.ALL_FEATURE_KEYS` (with defaults in `Constants.FEATURE_DEFAULTS` and alias migration for older spellings); every toggle is exposed in Options → Accessibility
+- Main, Pause, and GameOver menus plus HUD PHASE/TIER readouts apply localized texts via `LocalizationUtil.t()`; `SettingsManager.set_roadmap_value()` emits `roadmap_value_changed` so HUD text scale and particle amounts apply live
 
 ### Save System
-- Save file at `user://save.dat` with CRC32 checksum via `hash(var_to_str(payload))`
+- Save file at `user://save.dat` (encrypted, SHA-256 checksum over the JSON payload), written via tmp-file rename; the previous good save is rotated to `user://save.dat.bak` before each overwrite
 - Stores: credits, high score, upgrade levels, defeated boss keys, unlocked achievements
-- Load validates checksum, type-checks all fields, falls back to defaults on corruption
+- Load validates checksum and type-checks all fields before mutating any state; a missing/corrupt main file falls back to the backup payload, then to defaults
 
 ### Weather System
 - 4 states: Clear, Light Rain, Acid Rain, Storm

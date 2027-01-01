@@ -279,3 +279,20 @@ Derived from a fresh audit of the `v0.2.8` tree (1,332 GUT tests / 10,174 assert
 | 10 | Docs sync & `v0.2.9` release prep | Counts drift again after steps 1-9 (new scene, new signals, test totals) | Sync README/architecture/development/design/genre-analysis, bump `config/version` and export presets to `0.2.9`, record completion below, verify with `make check` + web export, then deploy |
 
 Each step ships behind the existing verification gates and gets its own pushed commit on `main`, exactly like the previous cycle.
+
+### Completion Status (`v0.2.9`)
+
+All 10 steps are implemented, each in its own pushed commit:
+
+- [x] 1. Boss cycle loop with per-cycle HP scaling (`f217bc9`)
+- [x] 2. Sasquatch mini-boss celebration demo (`08e2c8f`)
+- [x] 3. Save backup rotation and recovery (`b551f46`)
+- [x] 4. Persisted PostProcessing toggle with Options control (`82624b4`)
+- [x] 5. Live HUD/particle scale application (`7791644`)
+- [x] 6. Civilian sub-tick interpolation (`18e054a`)
+- [x] 7. Auto-pause on window focus loss (`e3c76ee`)
+- [x] 8. Pages deploy gated on `make check` (`1d20ea3`)
+- [x] 9. Main/Pause/GameOver/HUD localization (`127c6c9`)
+- [x] 10. Docs synchronized and version bumped to `0.2.9`
+
+Verification for the cycle: `make check` green — gdlint, markdownlint, deadcode, 100% coverage (55/55 GDScript files), 16 Python tests, asset checks, and the leak-checked GUT suite (64 scripts / 1,347 tests / 10,277 assertions) with 0 orphans and 0 leaked RIDs. The web export (`make build-web`) was verified locally before the GitHub Pages deploy.

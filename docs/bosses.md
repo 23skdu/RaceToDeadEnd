@@ -59,6 +59,7 @@ Boss encounters trigger every **3,000 points** (`Constants.BOSS_SCORE_INTERVAL`)
   - Begins appearing in normal highway waves right after Giant Biker is defeated (`bosses_killed >= 2`).
   - Changes lanes every `1.5s` to evade incoming fire (`_dodge()`) and hurls `PoopWeapon` projectiles (`scenes/weapons/PoopWeapon.tscn`) aimed at the player every `2.25s`.
   - Throws use the shared `attack` animation clip.
+  - Defeating one triggers the short, translucent, non-pausing `demo/DemoBossSasquatch.tscn` celebration (with the Sasquatch demo track) via `Spawner.mini_boss_defeated`; unlike main bosses it does not pause the run or increment `bosses_killed`.
 
 ---
 
@@ -89,7 +90,7 @@ Boss encounters trigger every **3,000 points** (`Constants.BOSS_SCORE_INTERVAL`)
 - **Behavior & Attacks:**
   - Obsidian stealth saucer with a central cyan-purple reactor core hovering `350px` ahead of the player.
   - Every `2.25s`, calls in `2` `Drone` minions via `spawn_minion_requested` to bombard lanes and plays the `attack` clip.
-- **Progression:** Defeating Void Drone triggers `demo/DemoBossVoidDrone.tscn` and unlocks the **Nitro Phantom** skin. Void Drone also serves as the recurring boss encounter for subsequent 3,000-point milestones (`12,000+`).
+- **Progression:** Defeating Void Drone triggers `demo/DemoBossVoidDrone.tscn` and unlocks the **Nitro Phantom** skin. After the Void Drone, the boss order loops back to Cyber Bunny and cycles through all four bosses; each completed cycle scales boss HP/`max_hp` and score value by +25% (capped at cycle 8) via `Spawner.boss_hp_scale()`.
 
 ---
 

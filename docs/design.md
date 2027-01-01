@@ -160,7 +160,7 @@ The highway is procedurally generated in real-time from tile chunks:
 
 ### Run milestones:
 - Every 3000 pts = new difficulty tier unlock
-- Every 3000 pts = boss encounter (Cyber Bunny → Giant Biker → War Rig → Void Drone) — see [Boss Guide](bosses.md) for stats, attack phases, and screenshots of every boss
+- Every 3000 pts = boss encounter (Cyber Bunny → Giant Biker → War Rig → Void Drone, then the cycle repeats with +25% boss HP/score per loop) — see [Boss Guide](bosses.md) for stats, attack phases, and screenshots of every boss
 
 ## Part 11: Boss Encounters (Visual Reference)
 
