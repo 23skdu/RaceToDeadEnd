@@ -108,6 +108,7 @@ func test_fuzz_set_music_intensity_with_arbitrary_inputs() -> void:
 		var index := AudioManager.get_adaptive_clip_index()
 		assert_true(index >= 0 and index < _am.ADAPTIVE_CLIP_COUNT)
 	assert_not_null(AudioManager.get_adaptive_music_stream())
+	assert_true(AudioManager.is_adaptive_music_ready(), "Adaptive getter should leave the mix ready regardless of prewarm timing")
 
 func test_fuzz_play_sfx_positions_priorities_and_feature_toggles() -> void:
 	var stream := AudioStreamWAV.new()

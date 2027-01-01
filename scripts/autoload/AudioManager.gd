@@ -465,7 +465,12 @@ func play_music(stream: AudioStream) -> void:
 func stop_music() -> void:
 	music_player.stop()
 
+func is_adaptive_music_ready() -> bool:
+	return _adaptive_music != null
+
 func get_adaptive_music_stream() -> AudioStreamInteractive:
+	if not _adaptive_music and _async_tasks.has("adaptive_music"):
+		_wait_for_task("adaptive_music")
 	if not _adaptive_music:
 		_adaptive_music = _build_adaptive_music()
 	return _adaptive_music
@@ -789,6 +794,15 @@ func play_lightning_strike(pos: Vector2 = Vector2.ZERO) -> void:
 # =====Procedural Synthesizers (24-bit resolution, exported to engine PCM format)======
 
 func _generate_all_async() -> void:
+	# Pre-warm the adaptive stems and core SFX off the main thread so the first
+	# gameplay transition never synthesizes them lazily (roadmap step 7). The
+	# lazy first-play paths remain as fallbacks.
+	_async_tasks["adaptive_music"] = WorkerThreadPool.add_task(func(): _adaptive_music = _build_adaptive_music())
+	_async_tasks["sfx_laser"] = WorkerThreadPool.add_task(func(): _stream_laser = _generate_laser_stream())
+	_async_tasks["sfx_explosion"] = WorkerThreadPool.add_task(func(): _stream_explosion = _generate_explosion_stream())
+	_async_tasks["sfx_hurt"] = WorkerThreadPool.add_task(func(): _stream_hurt = _generate_hurt_stream())
+	_async_tasks["sfx_boost"] = WorkerThreadPool.add_task(func(): _stream_boost = _generate_boost_stream())
+	_async_tasks["sfx_emp"] = WorkerThreadPool.add_task(func(): _stream_emp = _generate_emp_stream())
 	_async_tasks["game_music_bunny"] = WorkerThreadPool.add_task(func(): _stream_game_music_bunny = _generate_game_music_bunny())
 	_async_tasks["game_music_biker"] = WorkerThreadPool.add_task(func(): _stream_game_music_biker = _generate_game_music_biker())
 	_async_tasks["game_music_sasquatch"] = WorkerThreadPool.add_task(func(): _stream_game_music_sasquatch = _generate_game_music_sasquatch())

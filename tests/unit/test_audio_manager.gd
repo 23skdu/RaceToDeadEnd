@@ -33,27 +33,24 @@ func test_audio_manager_default_music_track_constant():
 	assert_eq(am.DEFAULT_MUSIC_TRACK, "dynamic", "Default gameplay music should be dynamic")
 
 func test_audio_manager_caches_laser_stream():
-	assert_null(AudioManager._stream_laser, "Laser stream should be null until first play")
+	# Core SFX are prewarmed asynchronously (roadmap step 7); the cached stream
+	# may already exist, and first play must leave it populated either way.
 	AudioManager.play_synth_laser(Vector2.ZERO)
 	assert_true(AudioManager._stream_laser != null, "Laser stream should be cached after first play")
 
 func test_audio_manager_caches_explosion_stream():
-	assert_null(AudioManager._stream_explosion, "Explosion stream should be null until first play")
 	AudioManager.play_synth_explosion(Vector2.ZERO)
 	assert_true(AudioManager._stream_explosion != null, "Explosion stream should be cached after first play")
 
 func test_audio_manager_caches_hurt_stream():
-	assert_null(AudioManager._stream_hurt, "Hurt stream should be null until first play")
 	AudioManager.play_synth_hurt()
 	assert_true(AudioManager._stream_hurt != null, "Hurt stream should be cached after first play")
 
 func test_audio_manager_caches_boost_stream():
-	assert_null(AudioManager._stream_boost, "Boost stream should be null until first play")
 	AudioManager.play_synth_boost()
 	assert_true(AudioManager._stream_boost != null, "Boost stream should be cached after first play")
 
 func test_audio_manager_caches_emp_stream():
-	assert_null(AudioManager._stream_emp, "EMP stream should be null until first play")
 	AudioManager.play_synth_emp(Vector2.ZERO)
 	assert_true(AudioManager._stream_emp != null, "EMP stream should be cached after first play")
 
@@ -528,6 +525,30 @@ func test_audio_manager_async_generation():
 		assert_false(AudioManager._async_tasks.has(key), "Task should be removed from tasks list after wait")
 	else:
 		assert_true(true, "All tasks completed")
+
+func test_async_prewarm_covers_adaptive_music_and_core_sfx():
+	for key in AudioManager._async_tasks.keys():
+		AudioManager._wait_for_task(key)
+	AudioManager._adaptive_music = null
+	assert_false(AudioManager.is_adaptive_music_ready(), "Adaptive mix should start cleared for this test")
+	AudioManager._generate_all_async()
+	for key in ["adaptive_music", "sfx_laser", "sfx_explosion", "sfx_hurt", "sfx_boost", "sfx_emp"]:
+		assert_true(AudioManager._async_tasks.has(key), "Prewarm task missing: %s" % key)
+	var stream: AudioStreamInteractive = AudioManager.get_adaptive_music_stream()
+	assert_not_null(stream, "Adaptive getter should wait for the prewarm task")
+	assert_true(AudioManager.is_adaptive_music_ready())
+	assert_false(AudioManager._async_tasks.has("adaptive_music"), "Adaptive task should be consumed by the getter")
+	for key in ["sfx_laser", "sfx_explosion", "sfx_hurt", "sfx_boost", "sfx_emp"]:
+		AudioManager._wait_for_task(key)
+	assert_not_null(AudioManager._stream_laser)
+	assert_not_null(AudioManager._stream_explosion)
+	assert_not_null(AudioManager._stream_hurt)
+	assert_not_null(AudioManager._stream_boost)
+	assert_not_null(AudioManager._stream_emp)
+	# Leave every stream built (no stop_all_audio teardown) so later suites
+	# keep their lazy-cache and polyphonic setup contracts.
+	for key in AudioManager._async_tasks.keys():
+		AudioManager._wait_for_task(key)
 
 func test_new_music_generators_produce_looping_16bit_streams():
 	var am = load("res://scripts/autoload/AudioManager.gd").new()
