@@ -198,6 +198,17 @@ func test_options_scale_sliders_exist_and_persist():
 	options._on_hud_text_scale_changed(1.0)
 	options._on_particle_scale_changed(1.0)
 
+func test_options_post_processing_toggle_persists():
+	var options = _create_options()
+	var check: CheckButton = options.get_node_or_null("Panel/TabContainer/AudioTab/PostProcessingCheck")
+	assert_not_null(check, "AudioTab should have a PostProcessingCheck")
+	assert_eq(check.button_pressed, PostProcessing.is_enabled(), "Toggle should reflect the autoload state")
+	options._on_post_processing_toggled(false)
+	assert_false(bool(SettingsManager.get_roadmap_value("post_processing_enabled", true)), "Toggle off should persist")
+	assert_false(PostProcessing.is_enabled())
+	options._on_post_processing_toggled(true)
+	assert_true(PostProcessing.is_enabled(), "Toggle on should re-enable the pass")
+
 func test_options_has_resolution_selector():
 	var options = _create_options()
 	var res_btn: OptionButton = options.get_node_or_null("Panel/TabContainer/AudioTab/ResolutionRow/ResolutionOption")

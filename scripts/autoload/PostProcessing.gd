@@ -5,6 +5,7 @@ const RoadmapFx = preload("res://scripts/utils/RoadmapFx.gd")
 signal post_processing_toggled(enabled: bool)
 
 const SHADER_PATH: String = "res://shaders/post_processing.gdshader"
+const SETTING_KEY: String = "post_processing_enabled"
 
 @export var enabled: bool = true
 @export_range(0.0, 1.0) var scanline_intensity: float = 0.12
@@ -17,6 +18,9 @@ var _rect: ColorRect = null
 var _material: ShaderMaterial = null
 
 func _ready() -> void:
+	if SettingsManager:
+		var saved: Variant = SettingsManager.get_roadmap_value(SETTING_KEY, true)
+		enabled = bool(saved) if typeof(saved) == TYPE_BOOL else true
 	# Keep the CRT pass above the world but below UI canvases so menu, HUD, and
 	# options text is composited after the shader and stays crisp.
 	layer = 5
@@ -65,6 +69,8 @@ func refresh_post_processing() -> void:
 
 func set_enabled(value: bool) -> void:
 	enabled = value
+	if SettingsManager:
+		SettingsManager.set_roadmap_value(SETTING_KEY, value)
 	_update_visibility()
 	post_processing_toggled.emit(enabled)
 

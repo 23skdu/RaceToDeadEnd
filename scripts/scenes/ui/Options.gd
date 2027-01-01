@@ -33,6 +33,7 @@ const RoadmapWorld = preload("res://scripts/utils/RoadmapWorld.gd")
 
 var _music_track_option: OptionButton = null
 var _resolution_option: OptionButton = null
+var _post_processing_check: CheckButton = null
 var _hud_text_scale_slider: HSlider = null
 var _particle_scale_slider: HSlider = null
 var _hud_text_scale_label: Label = null
@@ -58,6 +59,7 @@ func _ready() -> void:
 	_setup_music_track_selector()
 	_setup_resolution_selector()
 	_setup_touch_toggle()
+	_setup_post_processing_toggle()
 	_setup_locale_selector()
 	_setup_accessibility_controls()
 	_setup_feature_toggles()
@@ -335,7 +337,7 @@ func _setup_focus_navigation() -> void:
 	for node in [
 		master_slider, music_slider, sfx_slider, fullscreen_check,
 		locale_option, high_contrast_check, colorblind_option, reduce_motion_check,
-		_hud_text_scale_slider, _particle_scale_slider,
+		_post_processing_check, _hud_text_scale_slider, _particle_scale_slider,
 		leaderboard_endpoint, player_name_input, fetch_scores_button, submit_score_button,
 		back_button,
 	]:
@@ -372,6 +374,8 @@ func _describe_controls() -> void:
 		_accessibility.describe_control(_hud_text_scale_slider, _t("R2DE_HUD_TEXT_SCALE"), "Adjust HUD text size")
 	if is_instance_valid(_particle_scale_slider):
 		_accessibility.describe_control(_particle_scale_slider, _t("R2DE_PARTICLE_SCALE"), "Adjust particle intensity")
+	if is_instance_valid(_post_processing_check):
+		_accessibility.describe_control(_post_processing_check, _t("R2DE_POST_PROCESSING"), "Toggle CRT post-processing")
 
 func _apply_localized_texts() -> void:
 	if is_instance_valid(title_label):
@@ -399,6 +403,8 @@ func _apply_localized_texts() -> void:
 			if child is CheckButton and String(child.name).begins_with("FeatureToggle_"):
 				var key := String(child.name).trim_prefix("FeatureToggle_")
 				(child as CheckButton).text = _t("R2DE_FEATURE_" + key, key)
+	if is_instance_valid(_post_processing_check):
+		_post_processing_check.text = _t("R2DE_POST_PROCESSING", "CRT Post-Processing")
 	if is_instance_valid(_hud_text_scale_label):
 		_hud_text_scale_label.text = _t("R2DE_HUD_TEXT_SCALE")
 	if is_instance_valid(_particle_scale_label):
@@ -545,6 +551,20 @@ func _setup_touch_toggle() -> void:
 		_update_touch_button_text(btn)
 	)
 	audio_tab.add_child(btn)
+
+func _setup_post_processing_toggle() -> void:
+	var audio_tab = get_node_or_null("Panel/TabContainer/AudioTab")
+	if not audio_tab:
+		return
+	_post_processing_check = CheckButton.new()
+	_post_processing_check.name = "PostProcessingCheck"
+	_post_processing_check.text = _t("R2DE_POST_PROCESSING", "CRT Post-Processing")
+	_post_processing_check.set_pressed_no_signal(PostProcessing.is_enabled())
+	_post_processing_check.toggled.connect(_on_post_processing_toggled)
+	audio_tab.add_child(_post_processing_check)
+
+func _on_post_processing_toggled(pressed: bool) -> void:
+	PostProcessing.set_enabled(pressed)
 
 func _update_touch_button_text(btn: Button) -> void:
 	btn.text = _t("R2DE_TOUCH_CONTROLS", "Touch Controls") + ": " + SettingsManager.get_touch_controls_mode().to_upper()
