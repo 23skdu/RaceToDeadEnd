@@ -220,6 +220,9 @@ class TestPythonScripts(unittest.TestCase):
         pages = (ROOT / ".github" / "workflows" / "publish-web.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", pages)
         self.assertNotIn("pull_request:", pages)
+        # The Pages build must be gated on the full verification suite.
+        self.assertIn("make check", pages)
+        self.assertIn("needs: test", pages)
 
     def test_docs_do_not_regress_to_stale_counts(self) -> None:
         # Guard for roadmap step 10 (G7): live docs must not drift back to the
