@@ -203,6 +203,24 @@ class TestPythonScripts(unittest.TestCase):
                 texts[other] = other.read_text(encoding="utf-8")
                 self.assertTrue(check_deadcode._resource_referenced("scripts/Foo.gd", texts, candidate))
 
+    def test_ci_workflow_triggers_and_publish_gate(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "build-and-publish.yml").read_text(encoding="utf-8")
+        # Verification runs automatically on pushes and pull requests...
+        self.assertIn("pull_request:", workflow)
+        self.assertIn("push:", workflow)
+        self.assertIn("make check", workflow)
+        # ...while expensive exports stay gated to tags/manual dispatch.
+        self.assertIn("startsWith(github.ref, 'refs/tags/v')", workflow)
+        self.assertIn("github.event_name == 'workflow_dispatch'", workflow)
+        # The publish job gate must be reachable (no push-only condition).
+        publish_gate = workflow.split("publish:", 1)[1].split("runs-on:", 1)[0]
+        self.assertIn("startsWith(github.ref, 'refs/tags/v')", publish_gate)
+        self.assertNotIn("github.event_name == 'push' &&", publish_gate)
+        # Pages deploy stays an explicit manual dispatch.
+        pages = (ROOT / ".github" / "workflows" / "publish-web.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", pages)
+        self.assertNotIn("pull_request:", pages)
+
 
 if __name__ == "__main__":
     unittest.main()

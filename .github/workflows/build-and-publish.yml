@@ -1,5 +1,13 @@
 name: Build and Publish
 on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch: null
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -36,6 +44,8 @@ jobs:
   build:
     name: Build Release Artifacts
     needs: test
+    # Exports are expensive: only on version tags or manual dispatch, never PRs.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
     - name: Checkout Source Code
@@ -79,7 +89,10 @@ jobs:
   publish:
     name: Publish Web & Release
     needs: build
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    # Reachable via tag pushes and via manual dispatch on a tag ref. (The old
+    # push-to-main condition was dead code while the workflow only ran on
+    # workflow_dispatch, and the job's steps are all tag/release steps.)
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
     - name: Checkout Source Code
