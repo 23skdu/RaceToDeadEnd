@@ -258,3 +258,24 @@ All 10 steps are implemented, each in its own pushed commit:
 - [x] 10. Docs synchronized (11 autoloads, 13 music options, 44.1 kHz) and version bumped to `0.2.8`
 
 Verification for the cycle: `make check` green — gdlint, markdownlint, deadcode, 100% coverage (55/55 GDScript files), Python tests, asset checks, and the leak-checked GUT suite (64 scripts / 1,332 tests / 10,174 assertions) with 0 orphans and 0 leaked RIDs. The web export (`make build-web`) was verified locally before the GitHub Pages deploy.
+
+---
+
+## Deep Analysis & 10-Point Improvement Roadmap (`v0.2.9` cycle)
+
+Derived from a fresh audit of the `v0.2.8` tree (1,332 GUT tests / 10,174 assertions passing). The `v0.2.8` cycle closed the G1-G7 gaps; this cycle targets what remains: endgame boss repetition, a missing mini-boss celebration, save resilience, settings that only apply on restart, and unlocalized menus.
+
+| # | Step | Evidence today | Deliverable |
+|---|---|---|---|
+| 1 | Boss cycle loop with scaling | `Spawner._get_next_boss_key()` returns `boss_void_drone` for every spawn after the third; its HP never changes | Cycle through all four bosses repeatedly (`_bosses_spawned % 4`); each completed cycle scales boss HP and score by +25% per loop |
+| 2 | Sasquatch mini-boss celebration | `AudioManager` already synthesizes a Sasquatch demo track, but there is no `DemoBossSasquatch` scene, no `BOSS_META` entry, and Sasquatch kills emit neither celebration nor progression | Add the demo scene/meta, a non-pausing `mini_boss_defeated` signal from `Spawner`, and a `Game` handler that shows the overlay without pausing or incrementing `bosses_killed` |
+| 3 | Save backup rotation | `save_progress()` atomically replaces `save.dat`; a corrupt main file falls back to defaults and loses all progress | Keep the previous good save as `save.dat.bak` (copied before each overwrite); `load_progress()` falls back to the backup when the main file fails validation, with no partial mutation on failure |
+| 4 | Persisted PostProcessing toggle | The CRT/film-grain `PostProcessing` autoload always starts enabled and has no Options control | Persist `post_processing_enabled` in `SettingsManager`, restore it in `PostProcessing._ready()`, and add an Options → Audio toggle wired into focus/accessibility |
+| 5 | Live HUD/particle scale application | Changing `hud_text_scale`/`particle_scale` in pause-menu Options only takes effect on the next run (HUD and particle emitters read the values once at startup) | `SettingsManager` emits `roadmap_value_changed`; HUD reapplies text scale, Interceptor and WeatherSystem recompute particle amounts, all live |
+| 6 | Civilian sub-tick interpolation | `Civilian` is a standalone `CharacterBody2D` (not an `Enemy`), so convoy vehicles still step at physics rate on high-refresh displays | Mirror the Enemy pattern: capture prev/target global positions, offset `Sprite2D` per render frame, gated by the canonical motion-interpolation toggle, reset on init/pool reuse |
+| 7 | Auto-pause on window focus loss | Nothing handles `NOTIFICATION_APPLICATION_FOCUS_OUT`; alt-tabbing mid-run leaves the game running | `Game._notification()` opens the pause menu on focus-out while playing (and not already paused), testable via the notification hook |
+| 8 | Gate Pages deploy on the test suite | `publish-web.yml` exports and deploys without running `make check` (unlike `build-and-publish.yml`) | Add a Test & Verify job (`make check`) that the Pages build `needs`, so a red suite can never deploy |
+| 9 | Menu localization | Only Garage/Options read `LocalizationUtil`; Main, Pause, and GameOver button/label texts are baked English in the `.tscn` files (`Main.tscn` even still says `v0.2.7`), and HUD PHASE/TIER labels are hardcoded | Add `R2DE_*` keys (en/es/fr/de) and apply them in `Main`/`PauseMenu`/`GameOver`/`HUD` at ready/game-over time |
+| 10 | Docs sync & `v0.2.9` release prep | Counts drift again after steps 1-9 (new scene, new signals, test totals) | Sync README/architecture/development/design/genre-analysis, bump `config/version` and export presets to `0.2.9`, record completion below, verify with `make check` + web export, then deploy |
+
+Each step ships behind the existing verification gates and gets its own pushed commit on `main`, exactly like the previous cycle.
