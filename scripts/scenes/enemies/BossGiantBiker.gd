@@ -12,13 +12,14 @@ func _ready() -> void:
 func _reset_state() -> void:
 	boss_key = "boss_giant_biker"
 	hp = Constants.BOSS_GIANT_BIKER_HP
+	max_hp = hp
 	score_value = Constants.BOSS_SCORE
 	speed = 120.0
 	attack_timer = 0.0
 	enraged = false
 	sprite.modulate = Color.WHITE
 
-	if not sprite.texture or sprite.texture is PlaceholderTexture2D:
+	if sprite and (not sprite.texture or sprite.texture is PlaceholderTexture2D):
 		if not _boss_biker_texture:
 			_boss_biker_texture = _create_boss_biker_texture()
 		sprite.texture = _boss_biker_texture
@@ -173,7 +174,7 @@ func _physics_process(delta: float) -> void:
 	var diff = player.global_position.x - global_position.x
 	velocity.x = move_toward(velocity.x, diff, 100.0 * delta)
 
-	var hp_pct = float(hp) / float(Constants.BOSS_GIANT_BIKER_HP)
+	var hp_pct = float(hp) / float(maxi(max_hp, 1))
 	if hp_pct < 0.5 and not enraged:
 		enraged = true
 		sprite.modulate = Color(1.0, 0.3, 0.3, 1.0)

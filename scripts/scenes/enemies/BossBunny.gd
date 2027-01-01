@@ -13,11 +13,12 @@ func _ready() -> void:
 func _reset_state() -> void:
 	boss_key = "boss_bunny"
 	hp = Constants.BOSS_BUNNY_HP
+	max_hp = hp
 	score_value = Constants.BOSS_SCORE
 	speed = 80.0
 	attack_timer = 0.0
 	
-	if not sprite.texture or sprite.texture is PlaceholderTexture2D:
+	if sprite and (not sprite.texture or sprite.texture is PlaceholderTexture2D):
 		if not _boss_bunny_texture:
 			_boss_bunny_texture = _create_boss_bunny_texture()
 		sprite.texture = _boss_bunny_texture

@@ -15,6 +15,7 @@ func _ready() -> void:
 func _reset_state() -> void:
 	boss_key = "boss"
 	hp = Constants.BOSS_WAR_RIG_HP
+	max_hp = hp
 	score_value = Constants.BOSS_SCORE
 	speed = 80.0
 	attack_timer = 0.0
@@ -157,11 +158,11 @@ func _physics_process(delta: float) -> void:
 	handle_obstacle_collisions()
 
 func _check_phase() -> void:
-	var max_hp = Constants.BOSS_WAR_RIG_HP
+	var hp_cap := maxi(max_hp, 1)
 	var new_phase = 1
-	if hp <= max_hp * 0.3:
+	if hp <= hp_cap * 0.3:
 		new_phase = 3
-	elif hp <= max_hp * 0.6:
+	elif hp <= hp_cap * 0.6:
 		new_phase = 2
 	if new_phase != phase:
 		phase = new_phase
@@ -185,7 +186,7 @@ func _update_phase_visuals() -> void:
 
 func _execute_attack() -> void:
 	play_boss_animation("attack")
-	if hp <= Constants.BOSS_WAR_RIG_HP * 0.3 and not minion_spawned:
+	if hp <= maxi(max_hp, 1) * 0.3 and not minion_spawned:
 		minion_spawned = true
 		_spawn_minions()
 		return

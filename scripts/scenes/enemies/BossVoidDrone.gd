@@ -11,6 +11,7 @@ func _ready() -> void:
 func _reset_state() -> void:
 	boss_key = "boss_void_drone"
 	hp = Constants.BOSS_VOID_DRONE_HP
+	max_hp = hp
 	score_value = Constants.BOSS_SCORE
 	speed = 80.0
 	attack_timer = 0.0

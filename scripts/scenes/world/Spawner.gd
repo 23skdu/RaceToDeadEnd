@@ -22,6 +22,10 @@ var wave_timer: float = 0.0
 var wave_interval: float = 5.0
 var current_wave: int = 0
 
+const BOSS_ORDER: Array[String] = ["boss_bunny", "boss_giant_biker", "boss", "boss_void_drone"]
+const BOSS_HP_PER_CYCLE: float = 0.25
+const BOSS_MAX_CYCLE: int = 8
+
 var _bosses_spawned: int = 0
 var _cleanup_timer: float = 0.0
 var _civilian_spawn_accumulator: float = 0.0
@@ -103,15 +107,27 @@ func _spawn_wave() -> void:
 			_spawn_enemy(enemy_type)
 	wave_spawned.emit(current_wave)
 
+static func boss_cycle_for_spawned(spawned: int) -> int:
+	return clampi(maxi(spawned, 0) / BOSS_ORDER.size(), 0, BOSS_MAX_CYCLE)
+
+static func boss_hp_scale(cycle: int) -> float:
+	return 1.0 + BOSS_HP_PER_CYCLE * float(clampi(cycle, 0, BOSS_MAX_CYCLE))
+
 func _get_next_boss_key() -> String:
-	var boss_key = "boss_bunny"
-	if _bosses_spawned == 1:
-		boss_key = "boss_giant_biker"
-	elif _bosses_spawned == 2:
-		boss_key = "boss"
-	elif _bosses_spawned >= 3:
-		boss_key = "boss_void_drone"
-	return boss_key
+	if BOSS_ORDER.is_empty():
+		return "boss_bunny"
+	return BOSS_ORDER[posmod(maxi(_bosses_spawned, 0), BOSS_ORDER.size())]
+
+func _apply_boss_cycle_scaling(boss: Node, cycle: int) -> void:
+	var scale := boss_hp_scale(cycle)
+	if scale <= 1.0 or boss == null:
+		return
+	if "hp" in boss:
+		boss.hp = maxi(1, roundi(float(int(boss.hp)) * scale))
+		if "max_hp" in boss:
+			boss.max_hp = int(boss.hp)
+	if "score_value" in boss:
+		boss.score_value = maxi(1, roundi(float(int(boss.score_value)) * scale))
 
 func _should_spawn_boss() -> bool:
 	var next_threshold = (_bosses_spawned + 1) * Constants.BOSS_SCORE_INTERVAL
@@ -120,6 +136,7 @@ func _should_spawn_boss() -> bool:
 
 func _spawn_boss() -> void:
 	var boss_key = _get_next_boss_key()
+	var cycle := boss_cycle_for_spawned(_bosses_spawned)
 	_bosses_spawned += 1
 	GameManager.boss_active = true
 	GameManager.current_speed = 0.0
@@ -140,6 +157,7 @@ func _spawn_boss() -> void:
 	boss._spawner = self
 	boss.destroyed.connect(_on_enemy_destroyed)
 	add_child(boss)
+	_apply_boss_cycle_scaling(boss, cycle)
 	boss_spawned.emit(boss)
 	enemy_spawned.emit(boss)
 

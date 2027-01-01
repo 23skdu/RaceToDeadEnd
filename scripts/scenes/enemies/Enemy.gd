@@ -23,6 +23,7 @@ static var _eye_shader_material: ShaderMaterial = null
 var enemy_type: EnemyType = EnemyType.ROTOR
 var boss_key: String = ""
 var hp: int = 1
+var max_hp: int = 1
 var speed: float = 200.0
 var lane: int = 0
 var score_value: int = 50
@@ -106,6 +107,7 @@ func init(type: EnemyType, start_lane: int, player_ref: Node, base_speed: float,
 			hp = Constants.BOSS_SASQUATCH_HP
 			speed = base_speed * 0.6
 			score_value = 300
+	max_hp = hp
 	_update_sprite()
 
 func _update_sprite() -> void:
@@ -141,6 +143,8 @@ func _scale_sprite() -> void:
 	HelpersUtil.scale_sprite_to_viewport(sprite, Constants.SPRITE_BASE_SIZE, Constants.SPRITE_BASE_VIEWPORT)
 
 func apply_pulsating_eyes_shader() -> void:
+	if not is_instance_valid(sprite):
+		return
 	if not _eye_shader_material:
 		var eye_shader = Shader.new()
 		eye_shader.code = """
@@ -406,6 +410,7 @@ func on_pool_release() -> void:
 	animation_hold_timer = 0.0
 	_reset_interpolation()
 	hp = 1
+	max_hp = 1
 	speed = 200.0
 	if sprite:
 		sprite.scale = Vector2.ONE

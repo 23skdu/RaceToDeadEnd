@@ -8,7 +8,7 @@ var target_lane_x: float = 0.0
 
 func _ready() -> void:
 	super._ready()
-	if not sprite.texture or sprite.texture is PlaceholderTexture2D:
+	if sprite and (not sprite.texture or sprite.texture is PlaceholderTexture2D):
 		if not _boss_sasquatch_texture:
 			_boss_sasquatch_texture = _create_boss_sasquatch_texture()
 		sprite.texture = _boss_sasquatch_texture

@@ -358,6 +358,9 @@ func test_spawner_has_spawn_minion_requested_signal():
 class MockBossNode extends Node2D:
 	@warning_ignore("unused_signal")
 	signal destroyed(pos: Vector2, enemy_type: String, enemy: Node)
+	var hp: int = 40
+	var max_hp: int = 40
+	var score_value: int = 1000
 	var player = null
 	@warning_ignore("unused_private_class_variable")
 	var _spawner = null
@@ -667,7 +670,48 @@ func test_get_next_boss_key():
 	s._bosses_spawned = 3
 	assert_eq(s._get_next_boss_key(), "boss_void_drone", "Fourth boss should be boss_void_drone")
 	s._bosses_spawned = 4
-	assert_eq(s._get_next_boss_key(), "boss_void_drone", "Subsequent bosses should be boss_void_drone")
+	assert_eq(s._get_next_boss_key(), "boss_bunny", "Fifth boss should loop back to boss_bunny (cycle 2)")
+	s._bosses_spawned = 7
+	assert_eq(s._get_next_boss_key(), "boss_void_drone", "Eighth boss should be boss_void_drone again")
+
+func test_boss_cycle_and_hp_scale_helpers():
+	var s = Spawner.new()
+	autofree(s)
+	assert_eq(s.boss_cycle_for_spawned(0), 0)
+	assert_eq(s.boss_cycle_for_spawned(3), 0)
+	assert_eq(s.boss_cycle_for_spawned(4), 1)
+	assert_eq(s.boss_cycle_for_spawned(8), 2)
+	assert_eq(s.boss_cycle_for_spawned(-5), 0, "Negative counts clamp to cycle 0")
+	assert_eq(s.boss_cycle_for_spawned(10000), Spawner.BOSS_MAX_CYCLE, "Cycle clamps at the max")
+	assert_almost_eq(s.boss_hp_scale(0), 1.0, 0.0001)
+	assert_almost_eq(s.boss_hp_scale(1), 1.25, 0.0001)
+	assert_almost_eq(s.boss_hp_scale(2), 1.5, 0.0001)
+	assert_almost_eq(s.boss_hp_scale(999), 1.0 + 0.25 * float(Spawner.BOSS_MAX_CYCLE), 0.0001)
+
+func test_spawn_boss_applies_cycle_scaling():
+	var s = Spawner.new()
+	autofree(s)
+	var mock = MockBossNode.new()
+	add_child_autofree(mock)
+	s._apply_boss_cycle_scaling(mock, 0)
+	assert_eq(mock.hp, 40, "Cycle 0 should leave HP unscaled")
+	assert_eq(mock.score_value, 1000)
+	s._apply_boss_cycle_scaling(mock, 1)
+	assert_eq(mock.hp, 50, "Cycle 1 HP should scale by 1.25x")
+	assert_eq(mock.max_hp, 50, "max_hp should track scaled HP for phase ratios")
+	assert_eq(mock.score_value, 1250, "Score should scale with HP")
+	s._apply_boss_cycle_scaling(mock, 2)
+	assert_eq(mock.hp, 75, "Cycle 2 should scale the current HP by another 1.5x step from its base call")
+	var s2 = Spawner.new()
+	s2.player = _create_mock_player()
+	add_child_autofree(s2)
+	var mock_scene = _make_boss_scene()
+	for key in Spawner.BOSS_ORDER:
+		s2.enemy_scenes[key] = mock_scene
+	s2._bosses_spawned = 4
+	s2._spawn_boss()
+	assert_eq(s2._bosses_spawned, 5, "Cycle-2 spawn should still increment the counter")
+	assert_not_null(s2.get_child(s2.get_child_count() - 1), "Cycle-2 spawn should produce a boss node")
 
 func test_spawn_boss_stages():
 	var s = Spawner.new()
