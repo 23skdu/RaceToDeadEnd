@@ -6,6 +6,7 @@ const BossBunnyScript = preload("res://scripts/scenes/enemies/BossBunny.gd")
 const BossGiantBikerScript = preload("res://scripts/scenes/enemies/BossGiantBiker.gd")
 const BossVoidDroneScript = preload("res://scripts/scenes/enemies/BossVoidDrone.gd")
 const BossWarRigScript = preload("res://scripts/scenes/enemies/BossWarRig.gd")
+const BossSasquatchScript = preload("res://scripts/scenes/enemies/BossSasquatch.gd")
 
 const BOSS_META: Dictionary = {
 	"boss_bunny": {
@@ -27,6 +28,12 @@ const BOSS_META: Dictionary = {
 		"accent": Color(0.0, 0.95, 1.0, 1.0),
 		"bg_base": Color(0.08, 0.03, 0.18, 0.92),
 		"unlock": "+1,000 PTS  |  SECTOR CLEARED - OVERDRIVE!",
+	},
+	"sasquatch": {
+		"accent": Color(1.0, 0.65, 0.25, 1.0),
+		"bg_base": Color(0.16, 0.1, 0.05, 0.45),
+		"bg_alpha": 0.45,
+		"unlock": "MINI-BOSS DOWN!  |  KEEP DRIVING!",
 	},
 }
 
@@ -106,6 +113,8 @@ func _get_boss_portrait(b_type: String) -> Texture2D:
 			return BossVoidDroneScript._create_boss_void_drone_texture()
 		"boss":
 			return BossWarRigScript._create_boss_war_rig_texture()
+		"sasquatch":
+			return BossSasquatchScript._create_boss_sasquatch_texture()
 	return null
 
 func _finish_demo() -> void:
@@ -136,7 +145,8 @@ func _process(delta: float) -> void:
 	var accent: Color = meta.get("accent", Color.CYAN)
 	var bg_base: Color = meta.get("bg_base", Color(0.08, 0.08, 0.14, 0.92))
 	var hue_shift := fmod(_timer * 1.2, 1.0)
-	var bg_color := bg_base.lerp(Color.from_hsv(hue_shift, 0.65, 0.22, 0.92), 0.35 + 0.15 * sin(_timer * 3.0))
+	var bg_alpha: float = float(meta.get("bg_alpha", 0.92))
+	var bg_color := bg_base.lerp(Color.from_hsv(hue_shift, 0.65, 0.22, bg_alpha), 0.35 + 0.15 * sin(_timer * 3.0))
 
 	if fmod(_flash_interval, 0.35) < 0.06:
 		bg_color = bg_color.lerp(accent, 0.25)

@@ -13,6 +13,7 @@ signal enemy_spawned(enemy: Node)
 signal enemy_destroyed(enemy: Node)
 signal boss_spawned(boss: Node)
 signal boss_defeated(boss_type: String)
+signal mini_boss_defeated(boss_type: String)
 signal spawn_minion_requested(enemy_type: String, count: int)
 
 var player: Node = null
@@ -288,6 +289,9 @@ func _on_enemy_destroyed(pos: Vector2, enemy_type: String, enemy: Node) -> void:
 		GameManager.current_speed = minf(Constants.BASE_SPEED + (GameManager.difficulty_tier - 1) * Constants.SPEED_PER_TIER, Constants.MAX_GAME_SPEED)
 		GameManager.speed_changed.emit(GameManager.current_speed)
 		boss_defeated.emit(enemy_type)
+	elif enemy_type == "sasquatch":
+		# Wandering mini-boss: celebration only, no progression/speed changes.
+		mini_boss_defeated.emit(enemy_type)
 
 func _drop_pickup(position: Vector2) -> void:
 	var roll = randf()

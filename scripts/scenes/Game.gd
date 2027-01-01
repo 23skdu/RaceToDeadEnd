@@ -25,6 +25,7 @@ const DEMO_BUNNY_SCENE = preload("res://demo/DemoBossBunny.tscn")
 const DEMO_GIANT_BIKER_SCENE = preload("res://demo/DemoBossGiantBiker.tscn")
 const DEMO_VOID_SCENE = preload("res://demo/DemoBossVoidDrone.tscn")
 const DEMO_WAR_SCENE = preload("res://demo/DemoBossWarRig.tscn")
+const DEMO_SASQUATCH_SCENE = preload("res://demo/DemoBossSasquatch.tscn")
 
 const POPUP_POOL_SIZE: int = 10
 
@@ -105,6 +106,8 @@ func _ready() -> void:
 		spawner.boss_spawned.connect(_on_boss_spawned_flash)
 	if hud and hud.has_method("bind_boss") and spawner.has_signal("boss_spawned"):
 		spawner.boss_spawned.connect(hud.bind_boss)
+	if spawner.has_signal("mini_boss_defeated"):
+		spawner.mini_boss_defeated.connect(_on_mini_boss_defeated)
 	if spawner.has_signal("boss_defeated"):
 		spawner.boss_defeated.connect(_on_boss_defeated)
 		if hud and hud.has_method("unbind_boss"):
@@ -863,6 +866,23 @@ func _on_boss_defeated(boss_type: String) -> void:
 
 func _on_demo_finished() -> void:
 	get_tree().paused = false
+	AudioManager.play_game_music()
+
+var _mini_demo: Node = null
+
+## Sasquatch mini-boss celebration: translucent, short, and non-pausing so the
+## run never stalls; it deliberately does not record a boss defeat, so
+## bosses_killed/progression gating is unaffected (roadmap step 2).
+func _on_mini_boss_defeated(boss_type: String) -> void:
+	if boss_type != "sasquatch" or is_instance_valid(_mini_demo):
+		return
+	_mini_demo = DEMO_SASQUATCH_SCENE.instantiate()
+	$UI.add_child(_mini_demo)
+	if _mini_demo.has_signal("demo_finished"):
+		_mini_demo.demo_finished.connect(_on_mini_demo_finished)
+
+func _on_mini_demo_finished() -> void:
+	_mini_demo = null
 	AudioManager.play_game_music()
 
 func _sync_minimap() -> void:

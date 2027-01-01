@@ -1,0 +1,37 @@
+[gd_scene load_steps=2 format=3 uid="uid://demo_boss_sasquatch"]
+
+[ext_resource type="Script" path="res://demo/DemoScene.gd" id="1_demo"]
+
+[node name="DemoBossSasquatch" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_demo")
+duration = 1.2
+boss_type = "sasquatch"
+
+[node name="ColorRect" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.16, 0.1, 0.05, 0.45)
+
+[node name="Label" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.65, 0.25, 1)
+theme_override_font_sizes/font_size = 48
+text = "SASQUATCH DOWN!"
+horizontal_alignment = 1
+vertical_alignment = 1

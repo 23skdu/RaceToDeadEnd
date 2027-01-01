@@ -674,6 +674,18 @@ func test_get_next_boss_key():
 	s._bosses_spawned = 7
 	assert_eq(s._get_next_boss_key(), "boss_void_drone", "Eighth boss should be boss_void_drone again")
 
+func test_sasquatch_kill_emits_mini_boss_signal_only():
+	var s = Spawner.new()
+	add_child_autofree(s)
+	var dummy_enemy = Node2D.new()
+	add_child_autofree(dummy_enemy)
+	watch_signals(s)
+	var was_boss_active := GameManager.boss_active
+	s._on_enemy_destroyed(Vector2.ZERO, "sasquatch", dummy_enemy)
+	assert_signal_emitted(s, "mini_boss_defeated", "Sasquatch kill should emit the mini-boss signal")
+	assert_signal_not_emitted(s, "boss_defeated", "Sasquatch kill must not count as a main boss defeat")
+	assert_eq(GameManager.boss_active, was_boss_active, "Mini-boss kill should not clear boss_active")
+
 func test_boss_cycle_and_hp_scale_helpers():
 	var s = Spawner.new()
 	autofree(s)

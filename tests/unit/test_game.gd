@@ -20,6 +20,22 @@ func _create_game():
 	ProjectSettings.set_setting("physics/common/physics_interpolation", true)
 	return game
 
+func test_game_mini_boss_demo_is_non_pausing_and_non_progression():
+	var game = _create_game()
+	get_tree().paused = false
+	var bosses_before := GameManager.bosses_killed
+	game._on_mini_boss_defeated("sasquatch")
+	assert_not_null(game._mini_demo, "Mini demo should be created for a Sasquatch kill")
+	assert_false(get_tree().paused, "Mini demo must not pause the run")
+	assert_eq(GameManager.bosses_killed, bosses_before, "Mini-boss kill must not increment bosses_killed")
+	var demo = game._mini_demo
+	game._on_mini_boss_defeated("sasquatch")
+	assert_eq(game._mini_demo, demo, "A second mini-boss kill during the demo should not stack overlays")
+	game._on_mini_demo_finished()
+	assert_null(game._mini_demo, "Finished mini demo should clear the active reference")
+	demo._finish_demo()
+	assert_true(demo.is_queued_for_deletion(), "Finished mini demo should free itself")
+
 func test_game_restart_reloads_scene():
 	var game = _create_game()
 	assert_true(game.has_method("_restart_game"), "Restart method should exist")
