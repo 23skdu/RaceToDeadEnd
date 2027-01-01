@@ -6,9 +6,9 @@ func before_all():
 	GameManagerScript = load("res://scripts/autoload/GameManager.gd")
 
 func before_each():
-	var save_path = "user://save.dat"
-	if FileAccess.file_exists(save_path):
-		DirAccess.remove_absolute(save_path)
+	for save_path in ["user://save.dat", "user://save.dat.bak"]:
+		if FileAccess.file_exists(save_path):
+			DirAccess.remove_absolute(save_path)
 	var gm = GameManagerScript.new()
 	gm.credits = 0
 	gm.high_score = 0
@@ -283,6 +283,8 @@ func test_load_rejects_checksum_mismatch():
 	var gm = get_gm()
 	gm.credits = 999
 	gm.save_progress()
+	gm.save_progress()
+	assert_true(FileAccess.file_exists(gm.SAVE_BACKUP_PATH), "Second save should rotate the previous save into the backup slot")
 	var file = FileAccess.open_encrypted_with_pass("user://save.dat", FileAccess.READ_WRITE, gm._get_save_passphrase())
 	if file:
 		var data = file.get_var()
@@ -294,11 +296,12 @@ func test_load_rejects_checksum_mismatch():
 			wfile.close()
 	gm.credits = 0
 	gm.load_progress()
-	assert_eq(gm.credits, 0, "Credits should not load with wrong checksum")
+	assert_eq(gm.credits, 999, "Checksum-mismatched main save should be rejected and the backup recovered")
 
 func test_load_validation_ignores_invalid_types():
 	var gm = get_gm()
 	gm.credits = 100
+	gm.save_progress()
 	gm.save_progress()
 	var file = FileAccess.open_encrypted_with_pass("user://save.dat", FileAccess.WRITE, gm._get_save_passphrase())
 	if file:
@@ -306,7 +309,7 @@ func test_load_validation_ignores_invalid_types():
 		file.close()
 	gm.credits = 0
 	gm.load_progress()
-	assert_eq(gm.credits, 0, "Credits should remain at default with non-dictionary save")
+	assert_eq(gm.credits, 100, "Non-dictionary main save should fall back to the backup")
 
 func test_load_validation_accepts_valid_data():
 	var gm = get_gm()
@@ -462,13 +465,26 @@ func test_save_and_load_roundtrip():
 
 func test_load_nonexistent_file():
 	var gm = get_gm()
-	var file = FileAccess.open("user://save.dat", FileAccess.READ)
-	if file:
-		file.close()
 	DirAccess.remove_absolute("user://save.dat")
+	DirAccess.remove_absolute(gm.SAVE_BACKUP_PATH)
 	gm.credits = 42
 	gm.load_progress()
 	assert_eq(gm.credits, 42, "Credits should not change when no save file")
+
+func test_load_recovers_backup_when_main_missing():
+	var gm = get_gm()
+	gm.credits = 111
+	gm.high_score = 2222
+	gm.save_progress()
+	gm.credits = 999
+	gm.save_progress()
+	assert_true(FileAccess.file_exists(gm.SAVE_BACKUP_PATH), "Backup slot should exist after the second save")
+	DirAccess.remove_absolute("user://save.dat")
+	gm.credits = 0
+	gm.high_score = 0
+	gm.load_progress()
+	assert_eq(gm.credits, 111, "Missing main save should recover the backup payload")
+	assert_eq(gm.high_score, 2222)
 
 func test_current_speed_starts_at_base():
 	var gm = get_gm()

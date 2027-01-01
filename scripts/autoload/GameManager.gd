@@ -51,6 +51,7 @@ signal achievement_unlocked(achievement_id: String, title: String)
 
 const SAVE_PATH: String = "user://save.dat"
 const SAVE_TMP_PATH: String = "user://save.dat.tmp"
+const SAVE_BACKUP_PATH: String = "user://save.dat.bak"
 const SAVE_VERSION: int = 2
 const MAX_LEADERBOARD_ENTRIES: int = 10
 
@@ -415,6 +416,9 @@ func save_progress() -> void:
 	if file:
 		file.store_var(save_data)
 		file.close()
+		# Rotate the previous good save into the backup slot before overwriting.
+		if FileAccess.file_exists(SAVE_PATH):
+			DirAccess.copy_absolute(SAVE_PATH, SAVE_BACKUP_PATH)
 		var err = DirAccess.rename_absolute(SAVE_TMP_PATH, SAVE_PATH)
 		if err != OK:
 			var fallback = FileAccess.open_encrypted_with_pass(SAVE_PATH, FileAccess.WRITE, _get_save_passphrase())
@@ -423,44 +427,41 @@ func save_progress() -> void:
 				fallback.close()
 
 func load_progress() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	var payload := _read_valid_save_payload(SAVE_PATH)
+	if payload.is_empty() and FileAccess.file_exists(SAVE_BACKUP_PATH):
+		push_warning("Save data corrupted, trying backup")
+		payload = _read_valid_save_payload(SAVE_BACKUP_PATH)
+	if payload.is_empty():
 		return
-	var probe := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	_apply_save_payload(payload)
+
+func _read_valid_save_payload(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var probe := FileAccess.open(path, FileAccess.READ)
 	if not probe:
-		push_warning("Save data corrupted, using defaults")
-		credits = 0
-		high_score = 0
-		return
+		return {}
 	var file_len := probe.get_length()
 	var magic := probe.get_32() if file_len >= 4 else 0
 	probe.close()
 	if file_len < 32 or magic != 0x43454447:
-		push_warning("Save data corrupted, using defaults")
-		credits = 0
-		high_score = 0
-		return
-	var file = FileAccess.open_encrypted_with_pass(SAVE_PATH, FileAccess.READ, _get_save_passphrase())
+		return {}
+	var file = FileAccess.open_encrypted_with_pass(path, FileAccess.READ, _get_save_passphrase())
 	if not file:
-		push_warning("Save data corrupted, using defaults")
-		credits = 0
-		high_score = 0
-		return
+		return {}
 	var data = file.get_var()
 	file.close()
 	if not (data is Dictionary):
-		push_warning("Save data corrupted, using defaults")
-		credits = 0
-		high_score = 0
-		return
+		return {}
 	var payload = data.get("payload")
 	var stored_checksum = data.get("_checksum", "")
 	if not (payload is Dictionary) or not (stored_checksum is String) or stored_checksum.length() != 64:
-		push_warning("Save file checksum mismatch, using defaults")
-		return
-	var expected_checksum = _compute_save_checksum(payload)
-	if expected_checksum != stored_checksum:
-		push_warning("Save file checksum mismatch, using defaults")
-		return
+		return {}
+	if _compute_save_checksum(payload) != stored_checksum:
+		return {}
+	return payload
+
+func _apply_save_payload(payload: Dictionary) -> void:
 	if payload.has("credits") and (typeof(payload.credits) == TYPE_INT or typeof(payload.credits) == TYPE_FLOAT):
 		credits = maxi(0, int(payload.credits))
 	if payload.has("high_score") and (typeof(payload.high_score) == TYPE_INT or typeof(payload.high_score) == TYPE_FLOAT):

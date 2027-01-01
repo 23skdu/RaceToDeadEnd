@@ -170,6 +170,7 @@ func test_save_file_is_encrypted_and_rejects_zero_or_missing_checksum():
 	GameManager.credits = 777
 	GameManager.high_score = 4200
 	GameManager.save_progress()
+	GameManager.save_progress()
 	var raw_file = FileAccess.open("user://save.dat", FileAccess.READ)
 	assert_not_null(raw_file, "Encrypted save file should exist")
 	var raw_bytes = raw_file.get_buffer(raw_file.get_length())
@@ -183,7 +184,7 @@ func test_save_file_is_encrypted_and_rejects_zero_or_missing_checksum():
 	wfile.close()
 	GameManager.credits = 10
 	GameManager.load_progress()
-	assert_eq(GameManager.credits, 10, "Zero checksum must NOT bypass validation")
+	assert_eq(GameManager.credits, 777, "Zero checksum must NOT bypass validation; the previous good save is recovered from backup")
 
 # --- Regression 6: PackManager path traversal & extension allowlist ---
 
