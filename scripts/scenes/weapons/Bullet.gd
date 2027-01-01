@@ -1,5 +1,7 @@
 extends Area2D
 
+const RoadmapFx = preload("res://scripts/utils/RoadmapFx.gd")
+
 var speed: float = Constants.BULLET_SPEED
 var direction: Vector2 = Vector2.UP
 var damage: int = 1
@@ -8,11 +10,16 @@ var is_player_bullet: bool = true
 var _cached_enemies: Array = []
 var _cache_timer: float = 0.0
 var _homing_target: Node = null
+var _visual: Polygon2D = null
+var _prev_global_pos: Vector2 = Vector2.ZERO
+var _target_global_pos: Vector2 = Vector2.ZERO
+var _interpolation_ready: bool = false
 
 signal hit_target(target: Node)
 
 func _ready() -> void:
 	z_index = 2
+	_visual = get_node_or_null("Visual") as Polygon2D
 	add_to_group("bullet")
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
@@ -31,6 +38,30 @@ func init(pos: Vector2, dir: Vector2, player_owned: bool = true, override_speed:
 	else:
 		collision_mask = 2
 		speed = GameManager.current_speed + Constants.BULLET_SPEED_OFFSET if override_speed < 0.0 else override_speed
+	_prev_global_pos = global_position
+	_target_global_pos = global_position
+	_interpolation_ready = true
+	if is_instance_valid(_visual):
+		_visual.position = Vector2.ZERO
+
+func _capture_interpolated_position() -> void:
+	_prev_global_pos = _target_global_pos if _interpolation_ready else global_position
+	_target_global_pos = global_position
+	_interpolation_ready = true
+
+func get_interpolated_global_position() -> Vector2:
+	if not _interpolation_ready or not RoadmapFx.motion_interpolation_enabled():
+		return global_position
+	var alpha: float = clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
+	return _prev_global_pos.lerp(_target_global_pos, alpha)
+
+func _apply_visual_interpolation() -> void:
+	if not is_instance_valid(_visual):
+		return
+	_visual.position = get_interpolated_global_position() - global_position
+
+func _process(_delta: float) -> void:
+	_apply_visual_interpolation()
 
 const MAX_HOMING_RANGE: float = 400.0
 const EARLY_OUT_DIST_SQ: float = 4000.0
@@ -48,6 +79,7 @@ func _physics_process(delta: float) -> void:
 			var target_dir = (_homing_target.global_position - global_position).normalized()
 			direction = direction.lerp(target_dir, homing_strength * delta).normalized()
 	position += direction * speed * delta
+	_capture_interpolated_position()
 
 func _find_nearest(enemies: Array) -> Node:
 	var nearest: Node = null
@@ -87,6 +119,13 @@ func _on_area_entered(area: Area2D) -> void:
 func _die() -> void:
 	ObjectPool.release(self)
 
+func _reset_interpolation() -> void:
+	_interpolation_ready = false
+	_prev_global_pos = Vector2.ZERO
+	_target_global_pos = Vector2.ZERO
+	if is_instance_valid(_visual):
+		_visual.position = Vector2.ZERO
+
 func on_pool_acquire() -> void:
 	homing_strength = 0.0
 	damage = 1
@@ -95,6 +134,7 @@ func on_pool_acquire() -> void:
 	_cached_enemies.clear()
 	_cache_timer = 0.0
 	_homing_target = null
+	_reset_interpolation()
 
 func on_pool_release() -> void:
 	homing_strength = 0.0
@@ -104,6 +144,7 @@ func on_pool_release() -> void:
 	_cached_enemies.clear()
 	_cache_timer = 0.0
 	_homing_target = null
+	_reset_interpolation()
 	for conn in hit_target.get_connections():
 		hit_target.disconnect(conn.callable)
 

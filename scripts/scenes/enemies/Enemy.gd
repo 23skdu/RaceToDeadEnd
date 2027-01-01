@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const HelpersUtil = preload("res://scripts/utils/Helpers.gd")
+const RoadmapFx = preload("res://scripts/utils/RoadmapFx.gd")
 
 
 signal destroyed(position: Vector2, enemy_type: String, enemy: Node)
@@ -30,6 +31,13 @@ var player: Node = null
 var stunned: bool = false
 var stun_timer: float = 0.0
 var _spawner: Node = null
+
+# Authored sprite offset (e.g. Bunny bounce); interpolation adds on top of it.
+var sprite_visual_offset: Vector2 = Vector2.ZERO
+var _prev_global_pos: Vector2 = Vector2.ZERO
+var _target_global_pos: Vector2 = Vector2.ZERO
+var _interpolation_ready: bool = false
+var _last_capture_frame: int = -1
 
 var animation_state: String = "idle"
 var animation_hold_timer: float = 0.0
@@ -70,6 +78,7 @@ func init(type: EnemyType, start_lane: int, player_ref: Node, base_speed: float,
 	_spawner = spawner
 	stunned = false
 	stun_timer = 0.0
+	_reset_interpolation()
 	if collision:
 		collision.disabled = false
 		collision.set_deferred(&"disabled", false)
@@ -299,6 +308,39 @@ static func _create_rabbit_texture(size: int = 64, boss: bool = false) -> ImageT
 
 	return ImageTexture.create_from_image(img)
 
+func _capture_interpolated_position() -> void:
+	_prev_global_pos = _target_global_pos if _interpolation_ready else global_position
+	_target_global_pos = global_position
+	_interpolation_ready = true
+	_last_capture_frame = Engine.get_physics_frames()
+
+func get_interpolated_global_position() -> Vector2:
+	if not _interpolation_ready or not RoadmapFx.motion_interpolation_enabled():
+		return global_position
+	var alpha: float = clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
+	return _prev_global_pos.lerp(_target_global_pos, alpha)
+
+func _apply_visual_interpolation() -> void:
+	if not is_instance_valid(sprite):
+		return
+	sprite.position = sprite_visual_offset + (get_interpolated_global_position() - global_position)
+
+func _reset_interpolation() -> void:
+	_interpolation_ready = false
+	_prev_global_pos = Vector2.ZERO
+	_target_global_pos = Vector2.ZERO
+	_last_capture_frame = -1
+	sprite_visual_offset = Vector2.ZERO
+	if is_instance_valid(sprite):
+		sprite.position = Vector2.ZERO
+
+func _process(_delta: float) -> void:
+	# Subclasses call super._physics_process() first, so capture the
+	# post-physics position here once per physics frame instead.
+	if Engine.get_physics_frames() != _last_capture_frame:
+		_capture_interpolated_position()
+	_apply_visual_interpolation()
+
 func _physics_process(delta: float) -> void:
 	if stunned:
 		stun_timer -= delta
@@ -350,6 +392,7 @@ func on_pool_acquire() -> void:
 	stun_timer = 0.0
 	animation_hold_timer = 0.0
 	velocity = Vector2.ZERO
+	_reset_interpolation()
 	if sprite:
 		sprite.scale = Vector2.ONE
 		sprite.modulate = Color.WHITE
@@ -361,6 +404,7 @@ func on_pool_release() -> void:
 	stunned = false
 	stun_timer = 0.0
 	animation_hold_timer = 0.0
+	_reset_interpolation()
 	hp = 1
 	speed = 200.0
 	if sprite:

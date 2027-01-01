@@ -42,6 +42,28 @@ func test_init_bunny():
 	assert_eq(e.lane, 3, "Lane should be set")
 	assert_eq(e.player, player, "Player reference should be set")
 
+func test_enemy_sprite_interpolates_with_authored_offset():
+	var e = _create_enemy()
+	var player = Node2D.new()
+	add_child_autofree(player)
+	e.init(Enemy.EnemyType.ROTOR, 0, player, 200.0)
+	e.global_position = Vector2(50, 60)
+	e._prev_global_pos = Vector2(50, 160)
+	e._target_global_pos = Vector2(50, 160)
+	e._interpolation_ready = true
+	e.sprite_visual_offset = Vector2(0, -7)
+	e._apply_visual_interpolation()
+	assert_eq(e.sprite.position, Vector2(0, 93), "Sprite should sit at authored offset plus interpolated delta")
+	var prev_enabled := SettingsManager.is_feature_enabled("motion_interpolation_enabled", true)
+	SettingsManager.set_feature_enabled("motion_interpolation_enabled", false)
+	e._apply_visual_interpolation()
+	assert_eq(e.sprite.position, Vector2(0, -7), "Disabled interpolation should keep only the authored offset")
+	SettingsManager.set_feature_enabled("motion_interpolation_enabled", prev_enabled)
+	e.on_pool_release()
+	assert_false(e._interpolation_ready, "Pool release should reset interpolation capture")
+	assert_eq(e.sprite_visual_offset, Vector2.ZERO)
+	assert_eq(e.sprite.position, Vector2.ZERO)
+
 func test_init_rotor():
 	var e = _create_enemy()
 	var player = Node2D.new()

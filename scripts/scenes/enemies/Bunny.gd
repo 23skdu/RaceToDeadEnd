@@ -33,8 +33,9 @@ func _physics_process(delta: float) -> void:
 		
 	var bounce_phase = fmod(bounce_timer * BOUNCE_FREQUENCY * PI, PI)
 	var bounce_height = sin(bounce_phase)
+	sprite_visual_offset.y = -bounce_height * BOUNCE_HEIGHT
 	if sprite:
-		sprite.position.y = -bounce_height * BOUNCE_HEIGHT
+		sprite.position.y = sprite_visual_offset.y
 
 func on_pool_release() -> void:
 	super.on_pool_release()

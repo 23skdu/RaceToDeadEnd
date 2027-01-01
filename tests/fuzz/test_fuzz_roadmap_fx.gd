@@ -138,3 +138,27 @@ func test_fuzz_flash_light_and_occluder_toggles() -> void:
 		var occluder: LightOccluder2D = RoadmapFx.create_light_occluder(points)
 		add_child_autofree(occluder)
 		assert_not_null(occluder, "Invalid points should still produce an occluder")
+
+func test_fuzz_bullet_and_enemy_visual_interpolation() -> void:
+	var bullet = load("res://scenes/weapons/Bullet.tscn").instantiate()
+	add_child_autofree(bullet)
+	var bunny = load("res://scenes/enemies/Bunny.tscn").instantiate()
+	add_child_autofree(bunny)
+	for i in 12:
+		SettingsManager.set_feature_enabled(RoadmapFx.FEATURE_MOTION_INTERPOLATION, i % 2 == 0)
+		var point := Vector2(_rng.randf_range(-400.0, 400.0), _rng.randf_range(-400.0, 400.0))
+		bullet.global_position = Vector2(_rng.randf_range(-400.0, 400.0), _rng.randf_range(-400.0, 400.0))
+		bullet._prev_global_pos = point
+		bullet._target_global_pos = point
+		bullet._interpolation_ready = true
+		bullet._apply_visual_interpolation()
+		var expected_bullet: Vector2 = (point - bullet.global_position) if RoadmapFx.motion_interpolation_enabled() else Vector2.ZERO
+		assert_eq(bullet.get_node("Visual").position, expected_bullet)
+		bunny.global_position = Vector2(_rng.randf_range(-400.0, 400.0), _rng.randf_range(-400.0, 400.0))
+		bunny._prev_global_pos = point
+		bunny._target_global_pos = point
+		bunny._interpolation_ready = true
+		bunny.sprite_visual_offset = Vector2(_rng.randf_range(-20.0, 20.0), _rng.randf_range(-20.0, 20.0))
+		bunny._apply_visual_interpolation()
+		var expected_enemy: Vector2 = bunny.sprite_visual_offset + ((point - bunny.global_position) if RoadmapFx.motion_interpolation_enabled() else Vector2.ZERO)
+		assert_eq(bunny.sprite.position, expected_enemy)

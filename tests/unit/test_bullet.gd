@@ -329,3 +329,21 @@ func test_bullet_homing_target_stickiness():
 	b._cache_timer = Constants.ENEMY_CACHE_INTERVAL
 	b._physics_process(0.01)
 	assert_eq(b._homing_target, target2, "Should switch to target2 after cache timer elapses")
+
+func test_bullet_visual_interpolates_between_physics_ticks():
+	var b = _create_bullet()
+	b.init(Vector2(100, 200), Vector2.UP, true)
+	assert_true(b._interpolation_ready, "init should seed interpolation capture")
+	b._prev_global_pos = Vector2(0, 300)
+	b._target_global_pos = Vector2(0, 300)
+	b.global_position = Vector2(0, 100)
+	b._apply_visual_interpolation()
+	assert_eq(b.get_node("Visual").position, Vector2(0, 200), "Visual should offset toward the interpolated position")
+	var prev_enabled := SettingsManager.is_feature_enabled("motion_interpolation_enabled", true)
+	SettingsManager.set_feature_enabled("motion_interpolation_enabled", false)
+	b._apply_visual_interpolation()
+	assert_eq(b.get_node("Visual").position, Vector2.ZERO, "Disabled interpolation should leave the visual unoffset")
+	SettingsManager.set_feature_enabled("motion_interpolation_enabled", prev_enabled)
+	b.on_pool_release()
+	assert_false(b._interpolation_ready, "Pool release should reset interpolation capture")
+	assert_eq(b.get_node("Visual").position, Vector2.ZERO)
