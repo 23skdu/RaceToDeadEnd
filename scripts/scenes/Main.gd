@@ -1,6 +1,11 @@
 extends Node
 
+const LocalizationUtilScript = preload("res://scripts/utils/LocalizationUtil.gd")
+
 const BUILD_INFO_PATH: String = "res://build_info.json"
+
+func _t(key: String) -> String:
+	return LocalizationUtilScript.t(key)
 
 @onready var start_button: Button = $CanvasLayer/MenuRow/StartButton
 @onready var daily_run_button: Button = $CanvasLayer/MenuRow/DailyRunButton
@@ -11,7 +16,17 @@ const BUILD_INFO_PATH: String = "res://build_info.json"
 @onready var quit_button: Button = $CanvasLayer/MenuRow/QuitButton
 @onready var version_label: Label = get_node_or_null("CanvasLayer/VersionLabel")
 
+func _apply_localized_texts() -> void:
+	start_button.text = _t("R2DE_START")
+	daily_run_button.text = _t("R2DE_DAILY_RUN")
+	garage_button.text = _t("R2DE_GARAGE_TITLE")
+	info_button.text = _t("R2DE_INFO")
+	options_button.text = _t("R2DE_OPTIONS_TITLE")
+	about_button.text = _t("R2DE_ABOUT")
+	quit_button.text = _t("R2DE_QUIT")
+
 func _ready() -> void:
+	_apply_localized_texts()
 	if version_label:
 		var info := _load_build_info()
 		var ver := str(info.get("version", ProjectSettings.get_setting("application/config/version", "0.2.0")))

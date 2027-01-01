@@ -1,6 +1,10 @@
 extends CanvasLayer
 
 const RoadmapWorld = preload("res://scripts/utils/RoadmapWorld.gd")
+const LocalizationUtilScript = preload("res://scripts/utils/LocalizationUtil.gd")
+
+func _t(key: String) -> String:
+	return LocalizationUtilScript.t(key)
 
 @onready var score_label: Label = $ScoreLabel
 @onready var score_rich_label: RichTextLabel = get_node_or_null("ScoreRichLabel")
@@ -160,7 +164,7 @@ func _setup_boss_bar() -> void:
 
 	_boss_phase_label = Label.new()
 	_boss_phase_label.name = "BossPhaseLabel"
-	_boss_phase_label.text = "PHASE 1"
+	_boss_phase_label.text = _t("R2DE_PHASE_PREFIX") + "1"
 	_boss_phase_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
 	_boss_phase_label.add_theme_font_size_override("font_size", 14)
 	header.add_child(_boss_phase_label)
@@ -249,7 +253,7 @@ func bind_boss(boss: Node) -> void:
 		_boss_name_label.text = BOSS_DISPLAY_NAMES.get(b_key, "BOSS")
 	if _boss_phase_label:
 		var p_val: int = int(boss.get("phase")) if "phase" in boss else 1
-		_boss_phase_label.text = "PHASE %d" % p_val
+		_boss_phase_label.text = _t("R2DE_PHASE_PREFIX") + str(p_val)
 	if _boss_hp_bar:
 		_boss_hp_bar.max_value = _boss_max_hp
 		_boss_hp_bar.value = _boss_max_hp
@@ -265,7 +269,7 @@ func unbind_boss() -> void:
 
 func _on_boss_phase_changed(new_phase: int) -> void:
 	if _boss_phase_label:
-		_boss_phase_label.text = "PHASE %d" % new_phase
+		_boss_phase_label.text = _t("R2DE_PHASE_PREFIX") + str(new_phase)
 
 func _process(delta: float) -> void:
 	if multiplier_timer_bar.visible:
@@ -352,9 +356,9 @@ func _on_multiplier_timer_updated(time_left: float) -> void:
 		_multiplier_pulse_timer = 0.0
 
 func _on_tier_changed(tier: int) -> void:
-	tier_label.text = "TIER %d" % tier
+	tier_label.text = _t("R2DE_TIER_PREFIX") + str(tier)
 	if is_instance_valid(tier_rich_label):
-		tier_rich_label.text = RoadmapWorld.bbcode_text("TIER %d" % tier, RoadmapWorld.bbcode_color(tier), true)
+		tier_rich_label.text = RoadmapWorld.bbcode_text(_t("R2DE_TIER_PREFIX") + str(tier), RoadmapWorld.bbcode_color(tier), true)
 
 func _on_lives_updated(lives: int) -> void:
 	lives_label.text = "♥ %d" % lives

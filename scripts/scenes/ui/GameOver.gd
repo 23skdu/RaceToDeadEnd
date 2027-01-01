@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const LocalizationUtilScript = preload("res://scripts/utils/LocalizationUtil.gd")
+
 signal restart_requested
 signal garage_requested
 signal menu_requested
@@ -14,7 +16,20 @@ signal menu_requested
 
 var _stats_label: Label = null
 
+func _t(key: String) -> String:
+	return LocalizationUtilScript.t(key)
+
+func _apply_localized_texts() -> void:
+	var title := get_node_or_null("Panel/GameOverLabel") as Label
+	if title:
+		title.text = _t("R2DE_GAME_OVER")
+	continue_button.text = _t("R2DE_RUN_AGAIN")
+	garage_button.text = _t("R2DE_GARAGE_TITLE")
+	menu_button.text = _t("R2DE_MAIN_MENU")
+	press_space_label.text = _t("R2DE_PRESS_SPACE")
+
 func _ready() -> void:
+	_apply_localized_texts()
 	if not GameManager.game_over.is_connected(_on_game_over):
 		GameManager.game_over.connect(_on_game_over)
 	continue_button.pressed.connect(_on_continue_pressed)
@@ -36,9 +51,9 @@ func _ready() -> void:
 	hide()
 
 func _on_game_over(final_score: int) -> void:
-	final_score_label.text = "SCORE: " + str(final_score)
-	high_score_label.text = "BEST: " + str(GameManager.high_score)
-	credits_label.text = "CREDITS EARNED: +" + str(floori(final_score / 10.0))
+	final_score_label.text = _t("R2DE_SCORE_PREFIX") + str(final_score)
+	high_score_label.text = _t("R2DE_BEST_PREFIX") + str(GameManager.high_score)
+	credits_label.text = _t("R2DE_CREDITS_EARNED_PREFIX") + str(floori(final_score / 10.0))
 	if _stats_label and "run_stats" in GameManager:
 		var st: Dictionary = GameManager.run_stats
 		var top_str := ""
