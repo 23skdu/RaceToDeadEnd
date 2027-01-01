@@ -182,9 +182,41 @@ func get_music_track() -> String:
 
 # Generic roadmap feature toggles. Each roadmap point can be disabled
 # independently without adding another bespoke pair of accessors.
+# Reads/writes resolve older alias spellings (Constants.FEATURE_ALIASES) to the
+# canonical key so settings saved by earlier builds keep working.
+func canonical_feature_key(feature: String) -> String:
+	if feature.is_empty() or not Constants:
+		return feature
+	var aliases: Dictionary = Constants.FEATURE_ALIASES
+	for canonical in aliases.keys():
+		if feature == String(canonical):
+			return String(canonical)
+		var spellings: Array = aliases[canonical]
+		if spellings.has(feature):
+			return String(canonical)
+	return feature
+
+func feature_aliases(feature: String) -> Array:
+	var canonical := canonical_feature_key(feature)
+	if Constants and Constants.FEATURE_ALIASES.has(canonical):
+		return (Constants.FEATURE_ALIASES[canonical] as Array).duplicate()
+	return []
+
+func default_for_feature(feature: String) -> bool:
+	var canonical := canonical_feature_key(feature)
+	if Constants and Constants.FEATURE_DEFAULTS.has(canonical):
+		return bool(Constants.FEATURE_DEFAULTS[canonical])
+	return true
+
 func is_feature_enabled(feature: String, default_value: bool = true) -> bool:
 	if feature.is_empty():
 		return default_value
+	var canonical := canonical_feature_key(feature)
+	if _config.has_section_key(FEATURES_SECTION, canonical):
+		return bool(_config.get_value(FEATURES_SECTION, canonical, default_value))
+	for alias in feature_aliases(canonical):
+		if _config.has_section_key(FEATURES_SECTION, String(alias)):
+			return bool(_config.get_value(FEATURES_SECTION, String(alias), default_value))
 	if _config.has_section_key(FEATURES_SECTION, feature):
 		return bool(_config.get_value(FEATURES_SECTION, feature, default_value))
 	return default_value
@@ -192,9 +224,16 @@ func is_feature_enabled(feature: String, default_value: bool = true) -> bool:
 func set_feature_enabled(feature: String, enabled: bool) -> void:
 	if feature.is_empty():
 		return
-	_config.set_value(FEATURES_SECTION, feature, enabled)
+	var canonical := canonical_feature_key(feature)
+	_config.set_value(FEATURES_SECTION, canonical, enabled)
+	# Migrate: drop now-redundant alias spellings (and a non-canonical argument).
+	for alias in feature_aliases(canonical):
+		if _config.has_section_key(FEATURES_SECTION, String(alias)):
+			_config.erase_section_key(FEATURES_SECTION, String(alias))
+	if canonical != feature and _config.has_section_key(FEATURES_SECTION, feature):
+		_config.erase_section_key(FEATURES_SECTION, feature)
 	save_settings()
-	feature_toggle_changed.emit(feature, enabled)
+	feature_toggle_changed.emit(canonical, enabled)
 
 # Generic persisted values for roadmap settings (resolution, text scale, etc.).
 func get_roadmap_value(key: String, default_value: Variant = null) -> Variant:

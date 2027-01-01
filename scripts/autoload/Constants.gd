@@ -12,6 +12,72 @@ const ROADMAP_FEATURE_KEYS: Array[String] = [
 	FEATURE_ONLINE_LEADERBOARD,
 ]
 
+# Canonical feature-toggle registry (roadmap step 1). Every consumer reads and
+# writes these keys through SettingsManager; the per-module constants in
+# RoadmapWorld/RoadmapFx/AudioManager are aliases of the values below.
+const FEATURE_GPU_EFFECTS: String = "gpu_effects"
+const FEATURE_LIGHTING: String = "lighting_enabled"
+const FEATURE_MOTION_INTERPOLATION: String = "motion_interpolation_enabled"
+const FEATURE_HDR_LIGHTING: String = "hdr_tonemapping"
+const FEATURE_TILEMAP_HIGHWAY: String = "tilemap_highway"
+const FEATURE_REAR_VIEW: String = "rear_view"
+const FEATURE_FSR_UPSCALING: String = "fsr_upscaling"
+const FEATURE_RICH_HUD: String = "rich_hud"
+const FEATURE_WEATHER_LUTS: String = "weather_luts"
+const FEATURE_SSAO: String = "ssao_approximation"
+const FEATURE_POLYPHONIC_SFX: String = "polyphonic_sfx"
+const FEATURE_RANDOMIZED_SFX: String = "randomized_sfx"
+const FEATURE_ADAPTIVE_MUSIC: String = "adaptive_music"
+
+const ALL_FEATURE_KEYS: Array[String] = [
+	FEATURE_BOSS_ANIMATIONS,
+	FEATURE_THEMED_UI,
+	FEATURE_LOCALIZATION,
+	FEATURE_ONLINE_LEADERBOARD,
+	FEATURE_GPU_EFFECTS,
+	FEATURE_LIGHTING,
+	FEATURE_MOTION_INTERPOLATION,
+	FEATURE_HDR_LIGHTING,
+	FEATURE_TILEMAP_HIGHWAY,
+	FEATURE_REAR_VIEW,
+	FEATURE_FSR_UPSCALING,
+	FEATURE_RICH_HUD,
+	FEATURE_WEATHER_LUTS,
+	FEATURE_SSAO,
+	FEATURE_POLYPHONIC_SFX,
+	FEATURE_RANDOMIZED_SFX,
+	FEATURE_ADAPTIVE_MUSIC,
+]
+
+# Defaults match what consumers historically passed as the fallback argument.
+const FEATURE_DEFAULTS: Dictionary = {
+	FEATURE_BOSS_ANIMATIONS: true,
+	FEATURE_THEMED_UI: true,
+	FEATURE_LOCALIZATION: true,
+	FEATURE_ONLINE_LEADERBOARD: true,
+	FEATURE_GPU_EFFECTS: true,
+	FEATURE_LIGHTING: true,
+	FEATURE_MOTION_INTERPOLATION: true,
+	FEATURE_HDR_LIGHTING: true,
+	FEATURE_TILEMAP_HIGHWAY: true,
+	FEATURE_REAR_VIEW: true,
+	FEATURE_FSR_UPSCALING: false,
+	FEATURE_RICH_HUD: true,
+	FEATURE_WEATHER_LUTS: true,
+	FEATURE_SSAO: false,
+	FEATURE_POLYPHONIC_SFX: false,
+	FEATURE_RANDOMIZED_SFX: true,
+	FEATURE_ADAPTIVE_MUSIC: true,
+}
+
+# Older spellings still present in saved settings.cfg files. SettingsManager
+# resolves reads through these aliases and migrates writes to the canonical key.
+const FEATURE_ALIASES: Dictionary = {
+	FEATURE_MOTION_INTERPOLATION: ["motion_interpolation"],
+	FEATURE_LIGHTING: ["lighting_effects"],
+	FEATURE_HDR_LIGHTING: ["hdr_lighting"],
+}
+
 # Highway / Lane
 const LANE_POSITIONS: Array[float] = [-180.0, -60.0, 60.0, 180.0]
 const LANE_WIDTH: float = 120.0

@@ -98,3 +98,38 @@ func test_colorblind_mode_round_trip():
 	assert_eq(_sm.get_colorblind_mode(), "protanopia")
 	_sm.set_colorblind_mode("invalid_mode")
 	assert_eq(_sm.get_colorblind_mode(), "none")
+
+func test_feature_registry_covers_every_canonical_key():
+	assert_eq(Constants.ALL_FEATURE_KEYS.size(), 17, "Registry should list every feature toggle")
+	assert_eq(Constants.FEATURE_DEFAULTS.size(), Constants.ALL_FEATURE_KEYS.size(), "Each key needs a default")
+	for key in Constants.ALL_FEATURE_KEYS:
+		assert_true(Constants.FEATURE_DEFAULTS.has(key), "Default present for %s" % key)
+		assert_true(_sm.default_for_feature(key) == bool(Constants.FEATURE_DEFAULTS[key]))
+
+func test_feature_alias_spellings_resolve_to_canonical_keys():
+	assert_eq(_sm.canonical_feature_key("motion_interpolation"), "motion_interpolation_enabled")
+	assert_eq(_sm.canonical_feature_key("motion_interpolation_enabled"), "motion_interpolation_enabled")
+	assert_eq(_sm.canonical_feature_key("lighting_effects"), "lighting_enabled")
+	assert_eq(_sm.canonical_feature_key("hdr_lighting"), "hdr_tonemapping")
+	assert_eq(_sm.canonical_feature_key("unknown_feature"), "unknown_feature")
+	assert_eq(_sm.feature_aliases("motion_interpolation"), ["motion_interpolation"])
+	assert_true(_sm.feature_aliases("gpu_effects").is_empty())
+
+func test_feature_alias_saved_value_is_honored():
+	_sm._config.set_value("features", "motion_interpolation", false)
+	assert_false(_sm.is_feature_enabled("motion_interpolation_enabled", true), "Alias value should win over default")
+	assert_false(_sm.is_feature_enabled("motion_interpolation", true), "Alias read should also work")
+
+func test_feature_set_migrates_alias_to_canonical_key():
+	_sm._config.set_value("features", "lighting_effects", false)
+	_sm.set_feature_enabled("lighting_effects", true)
+	assert_true(_sm._config.has_section_key("features", "lighting_enabled"))
+	assert_true(bool(_sm._config.get_value("features", "lighting_enabled", false)))
+	assert_false(_sm._config.has_section_key("features", "lighting_effects"), "Alias key should be migrated away")
+	assert_true(_sm.is_feature_enabled("lighting_enabled", false))
+	assert_true(_sm.is_feature_enabled("lighting_effects", false))
+
+func test_feature_canonical_value_wins_over_alias():
+	_sm._config.set_value("features", "hdr_lighting", false)
+	_sm._config.set_value("features", "hdr_tonemapping", true)
+	assert_true(_sm.is_feature_enabled("hdr_tonemapping", false), "Canonical key takes precedence over alias")

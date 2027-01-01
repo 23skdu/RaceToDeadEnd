@@ -2,10 +2,13 @@
 ## Every feature is gated through SettingsManager so it can be disabled at runtime.
 extends RefCounted
 
+# Values mirror the canonical registry in Constants.gd (aliases for the older
+# "lighting_effects"/"motion_interpolation"/"hdr_lighting" spellings are
+# migrated by SettingsManager).
 const FEATURE_GPU_EFFECTS: String = "gpu_effects"
-const FEATURE_LIGHTING_EFFECTS: String = "lighting_effects"
-const FEATURE_MOTION_INTERPOLATION: String = "motion_interpolation"
-const FEATURE_HDR_LIGHTING: String = "hdr_lighting"
+const FEATURE_LIGHTING_EFFECTS: String = "lighting_enabled"
+const FEATURE_MOTION_INTERPOLATION: String = "motion_interpolation_enabled"
+const FEATURE_HDR_LIGHTING: String = "hdr_tonemapping"
 
 const PARTICLE_SCALE_SETTING: String = "particle_scale"
 const MAX_PARTICLE_AMOUNT: int = 16384

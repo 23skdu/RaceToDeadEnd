@@ -29,6 +29,21 @@ func test_fuzz_feature_toggle_arbitrary_keys():
 		else:
 			assert_eq(observed, value)
 
+func test_fuzz_feature_aliases_and_registry_round_trip():
+	var spellings: Array[String] = []
+	for key in Constants.ALL_FEATURE_KEYS:
+		spellings.append(key)
+		for alias in SettingsManager.feature_aliases(key):
+			spellings.append(String(alias))
+	for i in range(60):
+		var key := spellings[_rng.randi() % spellings.size()]
+		var value := _rng.randf() < 0.5
+		SettingsManager.set_feature_enabled(key, value)
+		var canonical := SettingsManager.canonical_feature_key(key)
+		assert_true(Constants.ALL_FEATURE_KEYS.has(canonical), "Canonical key must be registered: %s" % canonical)
+		assert_eq(SettingsManager.is_feature_enabled(canonical, not value), value)
+		assert_eq(SettingsManager.is_feature_enabled(key, not value), value)
+
 func test_fuzz_roadmap_values_arbitrary_keys_and_types():
 	for i in range(80):
 		var key := _rand_key()
