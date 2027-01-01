@@ -162,8 +162,13 @@ func test_fuzz_game_roadmap_toggles_and_overlays() -> void:
 		var content: Rect2 = game.apply_letterbox_for_size(viewport)
 		assert_gte(content.size.x, 0.0)
 		assert_gte(content.size.y, 0.0)
-		assert_eq(game._fsr_overlay.visible, SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_FSR_UPSCALING, false))
-		assert_eq(game._ssao_overlay.visible, SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_SSAO, false))
+		var expected_combined: bool = SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_FSR_UPSCALING, false) \
+			or SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_SSAO, false) \
+			or (SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_WEATHER_LUT, true) and game._weather_lut != null)
+		assert_eq(game._combined_overlay.visible, expected_combined, "Combined pass visibility must equal the OR of its passes")
+		if expected_combined:
+			assert_eq(bool(game._combined_material.get_shader_parameter("fsr_enabled")), SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_FSR_UPSCALING, false))
+			assert_eq(bool(game._combined_material.get_shader_parameter("ssao_enabled")), SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_SSAO, false))
 		assert_eq(game._rear_view_container.visible, game.rear_view_enabled)
 		assert_true(game.bbcode_for_damage("-1", i).contains("[color="))
 		var intensity: Array = game.compute_music_intensity()

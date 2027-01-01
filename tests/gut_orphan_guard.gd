@@ -87,6 +87,7 @@ static func release_static_caches() -> void:
 		rw_script._lut_shader = null
 		rw_script._fsr_shader = null
 		rw_script._ssao_shader = null
+		rw_script._combined_shader = null
 	var rfx_script = load("res://scripts/utils/RoadmapFx.gd")
 	if rfx_script:
 		rfx_script._glow_texture_cache.clear()

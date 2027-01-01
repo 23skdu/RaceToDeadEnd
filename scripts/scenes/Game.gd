@@ -373,55 +373,51 @@ func _setup_roadmap_overlays() -> void:
 		_effect_layer.name = "RoadmapWorldFx"
 		_effect_layer.layer = 1
 		add_child(_effect_layer)
-	_fsr_overlay = get_node_or_null("RoadmapWorldFx/FsrUpscaler") as ColorRect
-	if not is_instance_valid(_fsr_overlay):
-		_fsr_overlay = ColorRect.new()
-		_fsr_overlay.name = "FsrUpscaler"
-		_effect_layer.add_child(_fsr_overlay)
-	_fsr_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fsr_overlay.visible = false
-	_ssao_overlay = get_node_or_null("RoadmapWorldFx/SsaoApproximation") as ColorRect
-	if not is_instance_valid(_ssao_overlay):
-		_ssao_overlay = ColorRect.new()
-		_ssao_overlay.name = "SsaoApproximation"
-		_effect_layer.add_child(_ssao_overlay)
-	_ssao_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ssao_overlay.visible = false
-	_grade_overlay = get_node_or_null("RoadmapWorldFx/WeatherLutGrade") as ColorRect
-	if not is_instance_valid(_grade_overlay):
-		_grade_overlay = ColorRect.new()
-		_grade_overlay.name = "WeatherLutGrade"
-		_effect_layer.add_child(_grade_overlay)
-	_grade_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_grade_overlay.visible = false
-	_apply_fsr_toggle()
-	_apply_ssao_toggle()
+	# Single combined post pass (roadmap step 6): FSR sharpen + SSAO
+	# approximation + weather-LUT grade share one backbuffer sample.
+	_combined_overlay = get_node_or_null("RoadmapWorldFx/CombinedPost") as ColorRect
+	if not is_instance_valid(_combined_overlay):
+		_combined_overlay = ColorRect.new()
+		_combined_overlay.name = "CombinedPost"
+		_effect_layer.add_child(_combined_overlay)
+	_combined_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_combined_overlay.visible = false
+	_refresh_combined_overlay()
 
 ## Enable/disable the FSR-style sharpening pass on the world output.
 func set_fsr_upscaling_enabled(enabled: bool) -> void:
 	SettingsManager.set_feature_enabled(RoadmapWorld.FEATURE_FSR_UPSCALING, enabled)
-	_apply_fsr_toggle()
-
-func _apply_fsr_toggle() -> void:
-	if not is_instance_valid(_fsr_overlay):
-		return
-	var enabled := SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_FSR_UPSCALING, false)
-	_fsr_overlay.visible = enabled
-	if enabled:
-		_fsr_overlay.material = RoadmapWorld.make_fsr_material()
+	_refresh_combined_overlay()
 
 ## Enable/disable the lightweight 2D ambient-occlusion approximation.
 func set_ssao_enabled(enabled: bool) -> void:
 	SettingsManager.set_feature_enabled(RoadmapWorld.FEATURE_SSAO, enabled)
-	_apply_ssao_toggle()
+	_refresh_combined_overlay()
 
-func _apply_ssao_toggle() -> void:
-	if not is_instance_valid(_ssao_overlay):
+func _combined_pass_state() -> Dictionary:
+	return {
+		"fsr": SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_FSR_UPSCALING, false),
+		"ssao": SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_SSAO, false),
+		"lut": SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_WEATHER_LUT, true) and _weather_lut != null,
+	}
+
+func _refresh_combined_overlay() -> void:
+	if not is_instance_valid(_combined_overlay):
 		return
-	var enabled := SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_SSAO, false)
-	_ssao_overlay.visible = enabled
-	if enabled:
-		_ssao_overlay.material = RoadmapWorld.make_ssao_material()
+	var state := _combined_pass_state()
+	var any_on: bool = bool(state["fsr"]) or bool(state["ssao"]) or bool(state["lut"])
+	_combined_overlay.visible = any_on
+	if not any_on:
+		return
+	if not is_instance_valid(_combined_material):
+		_combined_material = RoadmapWorld.make_combined_material(
+			_weather_lut, bool(state["fsr"]), bool(state["ssao"]), bool(state["lut"]))
+		_combined_overlay.material = _combined_material
+		return
+	_combined_material.set_shader_parameter("lut", _weather_lut)
+	_combined_material.set_shader_parameter("fsr_enabled", bool(state["fsr"]))
+	_combined_material.set_shader_parameter("ssao_enabled", bool(state["ssao"]))
+	_combined_material.set_shader_parameter("lut_enabled", bool(state["lut"]))
 
 ## Recompute pillarbox/letterbox bars for the current viewport.
 func apply_letterbox_for_size(viewport_size: Vector2) -> Rect2:
@@ -459,7 +455,7 @@ func _apply_letterbox_bars(viewport_size: Vector2) -> void:
 	top.size = Vector2(viewport_size.x, y0)
 	bottom.position = Vector2(0.0, y1)
 	bottom.size = Vector2(viewport_size.x, maxf(0.0, viewport_size.y - y1))
-	for overlay in [_fsr_overlay, _ssao_overlay, _grade_overlay]:
+	for overlay in [_combined_overlay]:
 		if is_instance_valid(overlay):
 			overlay.position = Vector2.ZERO
 			overlay.size = viewport_size
@@ -561,18 +557,14 @@ func spawn_explosion_flash(pos: Vector2, color: Color) -> PointLight2D:
 	return RoadmapFx.spawn_explosion_flash(world, pos, color, 0.45, 3.0)
 
 func _apply_weather_lut() -> void:
-	if not is_instance_valid(_grade_overlay):
+	if not is_instance_valid(_combined_overlay):
 		return
 	if not SettingsManager.is_feature_enabled(RoadmapWorld.FEATURE_WEATHER_LUT, true):
-		_grade_overlay.visible = false
+		_refresh_combined_overlay()
 		return
 	var weather_type := int(weather.current_weather) if weather else 0
 	_weather_lut = RoadmapWorld.make_weather_lut(RoadmapWorld.weather_name(weather_type))
-	if _grade_overlay.material is ShaderMaterial:
-		(_grade_overlay.material as ShaderMaterial).set_shader_parameter("lut", _weather_lut)
-	else:
-		_grade_overlay.material = RoadmapWorld.make_lut_material(_weather_lut)
-	_grade_overlay.visible = true
+	_refresh_combined_overlay()
 
 # --- Roadmap item 12: pooled BBCode combat text --------------------------------
 
@@ -664,9 +656,8 @@ var _world_environment: WorldEnvironment = null
 var _letterbox_layer: CanvasLayer = null
 var _letterbox_bars: Array[ColorRect] = []
 var _effect_layer: CanvasLayer = null
-var _fsr_overlay: ColorRect = null
-var _ssao_overlay: ColorRect = null
-var _grade_overlay: ColorRect = null
+var _combined_overlay: ColorRect = null
+var _combined_material: ShaderMaterial = null
 var _weather_lut: Texture2D = null
 var _rich_popup_pool: Array[RichTextLabel] = []
 

@@ -77,10 +77,49 @@ const SSAO_SHADER_CODE: String = (
 	+ "}"
 )
 
+const COMBINED_SHADER_CODE: String = (
+	"shader_type canvas_item;\n"
+	+ "render_mode unshaded;\n"
+	+ "uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;\n"
+	+ "uniform sampler2D lut;\n"
+	+ "uniform bool fsr_enabled = false;\n"
+	+ "uniform bool ssao_enabled = false;\n"
+	+ "uniform bool lut_enabled = false;\n"
+	+ "uniform float sharpness : hint_range(0.0, 1.0) = 0.35;\n"
+	+ "uniform float strength : hint_range(0.0, 1.0) = 0.25;\n"
+	+ "uniform float lut_strength : hint_range(0.0, 1.0) = 0.35;\n"
+	+ "void fragment() {\n"
+	+ "\tvec2 px = SCREEN_PIXEL_SIZE * 2.0;\n"
+	+ "\tvec3 c = texture(screen_texture, SCREEN_UV).rgb;\n"
+	+ "\tvec3 n = texture(screen_texture, SCREEN_UV + vec2(0.0, px.y)).rgb;\n"
+	+ "\tvec3 s = texture(screen_texture, SCREEN_UV - vec2(0.0, px.y)).rgb;\n"
+	+ "\tvec3 e = texture(screen_texture, SCREEN_UV + vec2(px.x, 0.0)).rgb;\n"
+	+ "\tvec3 w = texture(screen_texture, SCREEN_UV - vec2(px.x, 0.0)).rgb;\n"
+	+ "\tvec3 graded = c;\n"
+	+ "\tif (fsr_enabled) {\n"
+	+ "\t\tvec3 blurred = (c * 4.0 + n + s + e + w) / 8.0;\n"
+	+ "\t\tgraded = clamp(c + (c - blurred) * sharpness, 0.0, 1.0);\n"
+	+ "\t}\n"
+	+ "\tif (ssao_enabled) {\n"
+	+ "\t\tfloat lc = dot(c, vec3(0.299, 0.587, 0.114));\n"
+	+ "\t\tfloat neighbors = min(min(dot(n, vec3(0.299, 0.587, 0.114)), dot(s, vec3(0.299, 0.587, 0.114))), min(dot(e, vec3(0.299, 0.587, 0.114)), dot(w, vec3(0.299, 0.587, 0.114))));\n"
+	+ "\t\tfloat occlusion = clamp(lc - neighbors, 0.0, 1.0);\n"
+	+ "\t\tgraded *= 1.0 - occlusion * strength;\n"
+	+ "\t}\n"
+	+ "\tif (lut_enabled) {\n"
+	+ "\t\tfloat lum = clamp(dot(graded, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);\n"
+	+ "\t\tvec3 lut_color = texture(lut, vec2(lum, 0.5)).rgb;\n"
+	+ "\t\tgraded = mix(graded, graded * lut_color, lut_strength);\n"
+	+ "\t}\n"
+	+ "\tCOLOR = vec4(graded, 1.0);\n"
+	+ "}"
+)
+
 static var _light_texture: Texture2D = null
 static var _lut_shader: Shader = null
 static var _fsr_shader: Shader = null
 static var _ssao_shader: Shader = null
+static var _combined_shader: Shader = null
 
 # --- Aspect / resolution maths -------------------------------------------------
 
@@ -298,6 +337,23 @@ static func make_ssao_material(strength: float = 0.25) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = _ssao_shader
 	material.set_shader_parameter("strength", clampf(strength, 0.0, 1.0))
+	return material
+
+## Single-pass material combining the FSR-style sharpen, SSAO approximation,
+## and weather-LUT grade behind uniforms (roadmap step 6).
+static func make_combined_material(lut: Texture2D, fsr_on: bool, ssao_on: bool, lut_on: bool, sharpness: float = 0.35, strength: float = 0.25, lut_strength: float = 0.35) -> ShaderMaterial:
+	if _combined_shader == null:
+		_combined_shader = Shader.new()
+		_combined_shader.code = COMBINED_SHADER_CODE
+	var material := ShaderMaterial.new()
+	material.shader = _combined_shader
+	material.set_shader_parameter("lut", lut if lut != null else make_weather_lut("clear"))
+	material.set_shader_parameter("fsr_enabled", fsr_on)
+	material.set_shader_parameter("ssao_enabled", ssao_on)
+	material.set_shader_parameter("lut_enabled", lut_on)
+	material.set_shader_parameter("sharpness", clampf(sharpness, 0.0, 1.0))
+	material.set_shader_parameter("strength", clampf(strength, 0.0, 1.0))
+	material.set_shader_parameter("lut_strength", clampf(lut_strength, 0.0, 1.0))
 	return material
 
 static func occluder_polygon(kind: String, size: Vector2) -> PackedVector2Array:
