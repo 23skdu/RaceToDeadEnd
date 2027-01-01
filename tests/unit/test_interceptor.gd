@@ -543,3 +543,31 @@ func test_interceptor_camera_stays_centered_horizontally():
 	player.position.x = 200.0
 	player._physics_process(0.1)
 	assert_eq(player.get_node("Camera2D").position.x, -player.position.x, "Camera local X should offset player X to keep it centered on highway")
+
+func test_interceptor_bounded_within_screen_vertically():
+	var world := Node2D.new()
+	world.scale = Constants.WORLD_SCALE
+	add_child_autofree(world)
+	ProjectSettings.set_setting("physics/common/physics_interpolation", false)
+	var player = InterceptorScene.instantiate()
+	world.add_child(player)
+	ProjectSettings.set_setting("physics/common/physics_interpolation", true)
+	player._camera_y = -2000.0
+	player._prev_camera_y = -2000.0
+	var bounds: Vector2 = player._get_vertical_screen_bounds()
+	assert_lt(bounds.x, bounds.y, "Upper bound should be strictly less than lower bound")
+	player.position.y = bounds.x - 500.0
+	player._physics_process(0.016)
+	var bounds_after_up: Vector2 = player._get_vertical_screen_bounds()
+	assert_gte(player.position.y, bounds_after_up.x, "Player must not go above top of screen")
+	player.position.y = bounds_after_up.y + 500.0
+	player._physics_process(0.016)
+	var bounds_after_down: Vector2 = player._get_vertical_screen_bounds()
+	assert_lte(player.position.y, bounds_after_down.y, "Player must not go below bottom of screen")
+	player._prev_local_pos = player.position
+	player._target_local_pos = player.position
+	player._prev_camera_y = player._camera_y
+	player._sync_camera_interpolated()
+	var cam_world_pos: Vector2 = player.position + player.get_node("Camera2D").position
+	assert_almost_eq(cam_world_pos.x, 0.0, 0.01, "Camera world X should remain centered under scaled World")
+	assert_almost_eq(cam_world_pos.y, player._camera_y + Constants.CAMERA_Y_OFFSET, 5.0, "Camera world Y should match _camera_y + CAMERA_Y_OFFSET under scaled World")

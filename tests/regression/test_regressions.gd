@@ -430,3 +430,23 @@ func test_garage_builds_pack_preview_panel():
 	add_child_autofree(garage)
 	assert_not_null(garage.customize_container.get_node_or_null("PackPreviewPanel"), "Garage should build PackPreviewPanel")
 	PackManager.discovered_packs.erase("mock_pack")
+
+func test_player_cannot_leave_screen_vertically_in_game():
+	ProjectSettings.set_setting("physics/common/physics_interpolation", false)
+	var game = load("res://scenes/Game.tscn").instantiate()
+	add_child_autofree(game)
+	ProjectSettings.set_setting("physics/common/physics_interpolation", true)
+	var player = game.player
+	var cam: Camera2D = player.get_node("Camera2D")
+	var vp_h: float = player.get_viewport_rect().size.y
+	var to_screen := func() -> float:
+		var cam_y: float = player._camera_y + Constants.CAMERA_Y_OFFSET
+		return (player.position.y - cam_y) * game.world.scale.y * cam.zoom.y + vp_h * 0.5
+	for _i in 120:
+		player.boost_active = true
+		player._physics_process(0.05)
+	assert_gte(to_screen.call(), 0.0, "Boosting player must stay below top edge of screen")
+	player.boost_active = false
+	player.position.y = player._camera_y + 50000.0
+	player._physics_process(0.05)
+	assert_lte(to_screen.call(), vp_h, "Player pushed far behind must stay above bottom edge of screen")

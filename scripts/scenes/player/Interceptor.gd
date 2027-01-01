@@ -34,6 +34,8 @@ var speed_input: float = 0.0
 var wheel_tread_offset: float = 0.0
 var _camera_y: float = 0.0
 var _prev_camera_y: float = 0.0
+var _prev_local_pos: Vector2 = Vector2.ZERO
+var _target_local_pos: Vector2 = Vector2.ZERO
 var _prev_global_pos: Vector2 = Vector2.ZERO
 var _target_global_pos: Vector2 = Vector2.ZERO
 var _pos_interpolation_ready: bool = false
@@ -120,6 +122,8 @@ func _ready() -> void:
 	position.x = target_x
 	_camera_y = position.y
 	_prev_camera_y = position.y
+	_prev_local_pos = position
+	_target_local_pos = position
 	_prev_global_pos = global_position
 	_target_global_pos = global_position
 	_update_boost_ui()
@@ -140,7 +144,30 @@ func _sync_camera_interpolated() -> void:
 		return
 	var alpha: float = clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
 	var interp_cam_y: float = lerpf(_prev_camera_y, _camera_y, alpha)
-	$Camera2D.global_position = Vector2(0.0, interp_cam_y + Constants.CAMERA_Y_OFFSET)
+	var interp_local: Vector2 = _prev_local_pos.lerp(_target_local_pos, alpha) if _pos_interpolation_ready and RoadmapFx.motion_interpolation_enabled() else position
+	$Camera2D.position.x = -interp_local.x
+	$Camera2D.position.y = (interp_cam_y + Constants.CAMERA_Y_OFFSET) - interp_local.y
+
+func _get_vertical_screen_bounds() -> Vector2:
+	var cam_local_y: float = _camera_y + Constants.CAMERA_Y_OFFSET
+	var vp_height: float = 720.0
+	if is_inside_tree():
+		var rect: Rect2 = get_viewport_rect()
+		if rect.size.y > 0.0:
+			vp_height = rect.size.y
+	var world_scale_y: float = 1.0
+	var parent_node := get_parent()
+	if parent_node is Node2D:
+		world_scale_y = maxf(absf((parent_node as Node2D).scale.y), 0.01)
+	elif is_inside_tree():
+		world_scale_y = maxf(absf(get_global_transform().get_scale().y), 0.01)
+	var cam_zoom_y: float = 1.0
+	if has_node("Camera2D"):
+		cam_zoom_y = maxf(absf($Camera2D.zoom.y), 0.01)
+	var half_screen_y: float = (vp_height * 0.5) / (world_scale_y * cam_zoom_y)
+	var margin_y: float = 48.0 / world_scale_y
+	var span_y: float = maxf(half_screen_y - margin_y, 0.0)
+	return Vector2(cam_local_y - span_y, cam_local_y + span_y)
 
 func get_interpolated_global_position() -> Vector2:
 	if not _pos_interpolation_ready or not RoadmapFx.motion_interpolation_enabled():
@@ -177,8 +204,9 @@ func _physics_process(delta: float) -> void:
 		
 	move_and_slide()
 	
-	# Clamp player's global Y position to keep them on screen relative to camera
-	position.y = clampf(position.y, _camera_y - 700.0, _camera_y + 400.0)
+	# Clamp player's Y position to keep them bounded inside the visible screen
+	var v_bounds: Vector2 = _get_vertical_screen_bounds()
+	position.y = clampf(position.y, v_bounds.x, v_bounds.y)
 	
 	# Dampen sideways sliding forces on collision to prevent violent bounces
 	if get_slide_collision_count() > 0:
@@ -486,6 +514,8 @@ func _apply_feature_gates() -> void:
 		_underglow.visible = lights_on
 
 func _capture_sprite_interpolation() -> void:
+	_prev_local_pos = _target_local_pos if _pos_interpolation_ready else position
+	_target_local_pos = position
 	_prev_global_pos = _target_global_pos if _pos_interpolation_ready else global_position
 	_target_global_pos = global_position
 	_pos_interpolation_ready = true
