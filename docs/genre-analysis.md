@@ -35,7 +35,7 @@ This document captures a genre-level analysis of top-down / isometric vehicular 
 | Tile-based road | TileMapLayer (Godot 4.3+) | ⚠️ Custom MultiMesh |
 | In-game screenshots | Viewport.get_texture().get_image() + save_png | ✅ ScreenshotManager (F12) |
 | Car skins | Constants.PLAYER_SKINS + GameManager unlock persistence | ✅ 10 skins (boss/achievement/score unlocks) |
-| Music selector | AudioManager.MUSIC_OPTIONS + Options UI | ✅ 11 tracks |
+| Music selector | AudioManager.MUSIC_OPTIONS + Options UI | ✅ 13 tracks |
 | Touch controls | CanvasLayer overlay + DisplayServer.is_touchscreen_available() | ✅ Implemented |
 | Input remapping | InputMap + ConfigFile persistence | ✅ Implemented |
 | Save/load | FileAccess encrypted + CRC32 checksum | ✅ Implemented |

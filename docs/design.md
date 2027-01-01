@@ -186,7 +186,7 @@ Full specifications live in [docs/bosses.md](bosses.md).
   - +Starting secondary ammo
   - +Primary fire rate
 - Equip Interceptor skins in the Garage *Customize* tab; locked skins show their unlock condition, with localization and keyboard focus navigation
-- Select from 9 procedural music tracks in **Options → Audio** (*Dynamic*, *Outrun Synthwave*, *Cyber Industrial*, *Neon Drift*, *Classic Arcade*, and stage themes)
+- Select from 13 procedural music tracks in **Options → Audio** (*Dynamic*, *Outrun Synthwave*, *Cyber Industrial*, *Neon Drift*, *Synthetic Chase*, *Synthwave Chase*, *Cyberpunk Boss*, *Ambient Highway*, *Classic Arcade*, and stage themes)
 
 ### Replayability hooks:
 - Leaderboard (encrypted local scores with optional online endpoint and automatic offline fallback)

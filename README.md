@@ -9,7 +9,7 @@ Isometric (2.5D) vehicular combat racing game built with **Godot 4.7.2**. Drive 
 - **4-Lane Isometric Combat:** Procedural endless highway with 5 chunk types (Standard, Debris, Ice, Construction, Bridge), dynamic weather (Clear, Light Rain, Acid Rain, Storm), and 4-layer synthwave parallax horizon.
 - **Boss Progression:** Milestone boss encounters every 3,000 points — **Cyber Bunny** → **Giant Biker** → **War Rig** → **Void Drone**, plus the wandering **Sasquatch** mini-boss. See [Boss Guide](docs/bosses.md) for stats and screenshots.
 - **Interceptor Car Skins:** 5 built-in Interceptor skins in the Garage (*Interceptor Classic*, *Crimson Viper*, *Toxic Volt*, *Solar Chrome*, plus *Urban Camo* unlocked by defeating the 1st boss) and external `user://packs/` custom skin support.
-- **Procedural 16-Bit Audio & Music Selector:** Zero external audio assets — all SFX and 9 selectable synth/stage music options (*Dynamic Stage-Adaptive*, *Outrun Synthwave*, *Cyber Industrial*, *Neon Drift*, *Classic Arcade*, and stage themes) are synthesized at runtime.
+- **Procedural 16-Bit Audio & Music Selector:** Zero external audio assets — all SFX and 13 selectable synth/stage music options (*Dynamic Stage-Adaptive*, *Outrun Synthwave*, *Cyber Industrial*, *Neon Drift*, *Synthwave Chase*, *Cyberpunk Boss*, *Ambient Highway*, *Classic Arcade*, and stage themes) are synthesized at runtime at 44.1 kHz.
 - **In-Game Screenshots:** Press `F12` anywhere (menus, paused, or active gameplay) to save PNG screenshots to `user://screenshots/`.
 - **Meta-Progression & Modes:** Garage upgrades, Daily Run deterministic seeded challenges, local Top-10 leaderboard, achievements, remappable keyboard/gamepad controls, and optional touch overlay.
 
@@ -75,7 +75,7 @@ res://
 ├── docs/                    # Architecture, design, bosses, development, and roadmap docs
 ├── scenes/                  # Godot .tscn scenes (enemies, player, ui, weapons, world)
 ├── scripts/
-│   ├── autoload/            # 10 singletons (GameManager, AudioManager, ScreenshotManager, etc.)
+│   ├── autoload/            # 11 singletons (GameManager, AudioManager, ScreenshotManager, PostProcessing, etc.)
 │   ├── resources/           # WeaponData custom resource
 │   ├── scenes/              # Scene scripts (Game, Main, player, enemies, weapons, ui, world)
 │   ├── utils/               # Shared GDScript helpers (Helpers.gd)

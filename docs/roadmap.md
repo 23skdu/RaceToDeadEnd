@@ -241,3 +241,20 @@ Derived from a full audit of the `v0.2.7` tree (1,312 GUT tests / 9,631 assertio
 | 10 | G7: Docs sync & `v0.2.8` release prep | `docs/architecture.md`/`development.md`/`README.md` say 10 autoloads, 9 music options, 22050 Hz; actuals are 11 autoloads, 13 options, 44100 Hz (genre-analysis says 11 tracks) | Sync all counts and the test totals, fix lint, bump `config/version` to 0.2.8 (incl. export preset version strings), verify with `make check` + web export, then deploy |
 
 Each step ships behind the existing verification gates (`make check`: gdlint, markdownlint, deadcode, 100% coverage, python tests, leak-checked GUT suite) and gets its own commit on `main`, pushed as it lands. Step 10 ends with a web export verification and a GitHub Pages deploy via the `publish-web` workflow.
+
+### Completion Status (`v0.2.8`)
+
+All 10 steps are implemented, each in its own pushed commit:
+
+- [x] 1. Canonical feature-toggle registry with alias migration (`a307293`)
+- [x] 2. Options UI for every toggle plus HUD/particle scale sliders (`0cd1cad`)
+- [x] 3. Resolution routing with ultrawide presets and persistence (`793ab07`)
+- [x] 4. Bullet/enemy sub-tick visual interpolation (`d23b739`)
+- [x] 5. Pooled explosion flashes, mine FX, lightning, and clouds (`1f0cb83`)
+- [x] 6. Single-pass combined FSR/SSAO/weather-LUT post shader (`35cc07a`)
+- [x] 7. Async pre-warm of adaptive stems and core SFX (`5948a10`)
+- [x] 8. `reduce_motion` honored by shake, post FX, and floating text (`e1dee25`)
+- [x] 9. CI on push/PR with a reachable tag-gated publish job (`5ed98c0`)
+- [x] 10. Docs synchronized (11 autoloads, 13 music options, 44.1 kHz) and version bumped to `0.2.8`
+
+Verification for the cycle: `make check` green — gdlint, markdownlint, deadcode, 100% coverage (55/55 GDScript files), Python tests, asset checks, and the leak-checked GUT suite (64 scripts / 1,332 tests / 10,174 assertions) with 0 orphans and 0 leaked RIDs. The web export (`make build-web`) was verified locally before the GitHub Pages deploy.

@@ -221,6 +221,20 @@ class TestPythonScripts(unittest.TestCase):
         self.assertIn("workflow_dispatch:", pages)
         self.assertNotIn("pull_request:", pages)
 
+    def test_docs_do_not_regress_to_stale_counts(self) -> None:
+        # Guard for roadmap step 10 (G7): live docs must not drift back to the
+        # pre-0.2.8 counts. docs/roadmap.md is excluded: its historical gap
+        # tables legitimately quote the old values.
+        stale = ["22050", "10 singletons", "9 selectable", "9 procedural music"]
+        for rel in ["README.md", "docs/architecture.md", "docs/development.md", "docs/design.md", "docs/genre-analysis.md"]:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            for phrase in stale:
+                self.assertNotIn(phrase, text, f"{rel} must not contain stale phrase {phrase!r}")
+        architecture = (ROOT / "docs" / "architecture.md").read_text(encoding="utf-8")
+        self.assertIn("11 singletons", architecture)
+        self.assertIn("13 selectable music options", architecture)
+        self.assertIn("44.1 kHz", architecture)
+
 
 if __name__ == "__main__":
     unittest.main()

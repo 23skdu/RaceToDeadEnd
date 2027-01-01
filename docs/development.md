@@ -367,7 +367,7 @@ res://
 │   ├── weapons/             # Bullet, Mine, EMPBlast, DroneBomb, ChainSwing, PoopWeapon, BabyBunnyBomb
 │   └── world/               # Highway, Spawner, weather system
 ├── scripts/
-│   ├── autoload/            # 10 singletons (GameManager, ScoreManager, AudioManager, Constants, ObjectPool, CameraShake, TransitionLayer, PackManager, SettingsManager, ScreenshotManager)
+│   ├── autoload/            # 11 singletons (GameManager, ScoreManager, AudioManager, Constants, ObjectPool, CameraShake, TransitionLayer, PackManager, SettingsManager, ScreenshotManager, PostProcessing)
 │   ├── scenes/              # Scripts attached to scene nodes
 │   │   ├── Game.gd          # Game root
 │   │   ├── Main.gd          # Main menu
@@ -430,7 +430,7 @@ Implemented foundations for roadmap items 11, 13, 14 and 15:
 - Ten Interceptor skins with real boss, achievement and score unlock conditions
 - Localization (`en`/`es`/`fr`/`de`), accessibility palettes/focus descriptions, and an optional `HTTPRequest` leaderboard with local fallback
 
-All four features are individually toggleable through `Constants.ROADMAP_FEATURE_KEYS` and covered by GUT unit/fuzz tests plus `python3 scripts/check_coverage.py` and `python3 scripts/check_deadcode.py`.
+All 17 features are individually toggleable through the canonical registry `Constants.ALL_FEATURE_KEYS` (defaults in `Constants.FEATURE_DEFAULTS`, older spellings migrated by `SettingsManager`) and exposed in **Options → Accessibility**, covered by GUT unit/fuzz tests plus `python3 scripts/check_coverage.py` and `python3 scripts/check_deadcode.py`.
 
 Other roadmap items are owned by the parent branch; see `docs/roadmap.md` for their remaining checkboxes. See `docs/design.md` for the full game design specification.
 

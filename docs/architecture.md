@@ -16,17 +16,18 @@ res://
 │   ├── weapons/             # Bullet, Mine, EMPBlast, DroneBomb, ChainSwing, PoopWeapon, BabyBunnyBomb
 │   └── world/               # Highway, Spawner, WeatherSystem
 ├── scripts/
-│   ├── autoload/            # 10 singletons (autoloaded in project.godot)
+│   ├── autoload/            # 11 singletons (autoloaded in project.godot)
 │   │   ├── GameManager.gd   # Game state, scoring, difficulty, boss unlocks, save/load
 │   │   ├── ScoreManager.gd  # Score event routing, kill/pickup registration
-│   │   ├── AudioManager.gd  # Procedural audio synthesis, playback & 9 music track options
+│   │   ├── AudioManager.gd  # Procedural audio synthesis, playback & 13 music track options
 │   │   ├── ObjectPool.gd    # Generic object pool (enemies, bullets, pickups)
-│   │   ├── Constants.gd     # Game constants (4 lanes, lane positions, bullet speeds, PLAYER_SKINS)
+│   │   ├── Constants.gd     # Game constants (4 lanes, lane positions, bullet speeds, PLAYER_SKINS, feature registry)
 │   │   ├── CameraShake.gd   # Screen shake + gamepad rumble
 │   │   ├── TransitionLayer.gd # Fade-to-black scene transitions
 │   │   ├── PackManager.gd   # Asset pack management
 │   │   ├── SettingsManager.gd # Audio/video/input/skin/music settings
-│   │   └── ScreenshotManager.gd # In-game F12 viewport screenshot capture + PNG export
+│   │   ├── ScreenshotManager.gd # In-game F12 viewport screenshot capture + PNG export
+│   │   └── PostProcessing.gd # CRT/scanline/vignette/grain fullscreen pass
 │   ├── scenes/              # Scripts attached to scene nodes
 │   │   ├── Game.gd          # Game root: init pools, connect signals, pause/game-over
 │   │   ├── Main.gd          # Main menu
@@ -118,9 +119,9 @@ res://
 
 ### Audio
 - Fully procedural: all SFX and music synthesized at runtime (no asset files)
-- 16-bit WAV generation at 22050 Hz via `_build_16bit_stream(duration, generator)`
-- Lazy initialization: SFX streams generated on first play (music loaded asynchronously via `WorkerThreadPool`)
-- 9 selectable music options (`AudioManager.MUSIC_OPTIONS`): `dynamic` (stage-adaptive), `outrun` (*Outrun Synthwave*), `industrial` (*Cyber Industrial*), `neon_drift` (*Neon Drift*), `classic` (*Classic Arcade*), plus individual boss-stage tracks (`bunny`, `biker`, `sasquatch`, `void`), persisted in `SettingsManager`
+- 44.1 kHz synthesis via `_build_stream(duration, generator)`, exported as 16-bit WAV (`AudioManagerStreams.preferred_wav_format()`; Godot has no 24-bit `AudioStreamWAV` format — see `docs/audio.md`)
+- Lazy initialization with async pre-warm: adaptive stems and core SFX are generated on `WorkerThreadPool` at startup (`_generate_all_async()`), with lazy first-play generation as fallback
+- 13 selectable music options (`AudioManager.MUSIC_OPTIONS`): `dynamic` (stage-adaptive), `outrun` (*Outrun Synthwave*), `industrial` (*Cyber Industrial*), `neon_drift` (*Neon Drift*), `synthetic_chase`, `synthwave_chase`, `cyberpunk_boss`, `ambient_highway`, `classic` (*Classic Arcade*), plus individual boss-stage tracks (`bunny`, `biker`, `sasquatch`, `void`), persisted in `SettingsManager`
 - 16-channel SFX player pool with priority system
 - Reverb on SFX bus, compressor on Master bus
 
@@ -134,7 +135,7 @@ res://
 - `LocalizationUtil.gd` registers programmatic `Translation` resources for `en`, `es`, `fr`, `de`; the selected locale is persisted via `SettingsManager.set_roadmap_value("locale", ...)`
 - `AccessibilityUtil.gd` provides headless-safe `AccessibilityServer` bridging, focus chains/grids, control descriptions, announcements and high-contrast/colorblind palette application
 - `OnlineLeaderboard.gd` wraps an `HTTPRequest` child, configurable endpoint/timeout, and falls back to the encrypted `GameManager.leaderboard` on any failure
-- All four roadmap features are gated by `SettingsManager.is_feature_enabled()` keys in `Constants.ROADMAP_FEATURE_KEYS`
+- All 17 roadmap features are gated by `SettingsManager.is_feature_enabled()` keys in the canonical registry `Constants.ALL_FEATURE_KEYS` (with defaults in `Constants.FEATURE_DEFAULTS` and alias migration for older spellings); every toggle is exposed in Options → Accessibility
 
 ### Save System
 - Save file at `user://save.dat` with CRC32 checksum via `hash(var_to_str(payload))`
