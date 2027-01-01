@@ -45,7 +45,9 @@ static func hdr_lighting_enabled() -> bool:
 
 static func scaled_particle_amount(base_amount: int, scale_override: float = -1.0) -> int:
 	var scale: float = scale_override
-	if scale < 0.0:
+	if is_nan(scale) or is_inf(scale):
+		scale = 1.0
+	elif scale < 0.0:
 		scale = 1.0
 		if SettingsManager:
 			var raw: Variant = SettingsManager.get_roadmap_value(PARTICLE_SCALE_SETTING, 1.0)

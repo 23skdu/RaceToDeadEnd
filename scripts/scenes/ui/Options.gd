@@ -32,6 +32,10 @@ const RoadmapWorld = preload("res://scripts/utils/RoadmapWorld.gd")
 
 var _music_track_option: OptionButton = null
 var _resolution_option: OptionButton = null
+var _hud_text_scale_slider: HSlider = null
+var _particle_scale_slider: HSlider = null
+var _hud_text_scale_label: Label = null
+var _particle_scale_label: Label = null
 var _localization = null
 var _accessibility = null
 var _locale_codes: Array[String] = []
@@ -63,6 +67,7 @@ func _ready() -> void:
 	_setup_locale_selector()
 	_setup_accessibility_controls()
 	_setup_feature_toggles()
+	_setup_scale_sliders()
 	_setup_online_leaderboard()
 	_setup_focus_navigation()
 	_apply_localized_texts()
@@ -163,13 +168,72 @@ func _setup_feature_toggles() -> void:
 	for child in feature_toggles.get_children():
 		feature_toggles.remove_child(child)
 		child.queue_free()
-	for key in Constants.ROADMAP_FEATURE_KEYS:
+	for key in Constants.ALL_FEATURE_KEYS:
 		var btn := CheckButton.new()
 		btn.name = "FeatureToggle_" + key
 		btn.text = _t("R2DE_FEATURE_" + key, key)
-		btn.set_pressed_no_signal(SettingsManager.is_feature_enabled(key, true))
+		btn.set_pressed_no_signal(SettingsManager.is_feature_enabled(key, SettingsManager.default_for_feature(key)))
 		btn.toggled.connect(_on_feature_toggle.bind(key))
 		feature_toggles.add_child(btn)
+
+func _setup_scale_sliders() -> void:
+	if not is_instance_valid(feature_toggles) or not is_instance_valid(feature_toggles.get_parent()):
+		return
+	var host: Node = feature_toggles.get_parent()
+	var hud_current: float = RoadmapWorld.clamp_text_scale(
+		SettingsManager.get_roadmap_value(RoadmapWorld.KEY_HUD_TEXT_SCALE, 1.0))
+	_hud_text_scale_slider = _make_scale_slider(
+		host, "HudTextScaleRow", "HudTextScaleSlider", "R2DE_HUD_TEXT_SCALE",
+		0.5, 3.0, hud_current, _on_hud_text_scale_changed)
+	var particle_current := _clamped_particle_scale(SettingsManager.get_roadmap_value("particle_scale", 1.0))
+	_particle_scale_slider = _make_scale_slider(
+		host, "ParticleScaleRow", "ParticleScaleSlider", "R2DE_PARTICLE_SCALE",
+		0.05, 4.0, particle_current, _on_particle_scale_changed)
+
+func _make_scale_slider(host: Node, row_name: String, slider_name: String, label_key: String, min_value: float, max_value: float, current: float, handler: Callable) -> HSlider:
+	var row := HBoxContainer.new()
+	row.name = row_name
+	var lbl := Label.new()
+	lbl.name = row_name + "Label"
+	lbl.text = _t(label_key, label_key)
+	row.add_child(lbl)
+	if row_name == "HudTextScaleRow":
+		_hud_text_scale_label = lbl
+	else:
+		_particle_scale_label = lbl
+	var slider := HSlider.new()
+	slider.name = slider_name
+	slider.min_value = min_value
+	slider.max_value = max_value
+	slider.step = 0.05
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.set_value_no_signal(current)
+	slider.value_changed.connect(handler)
+	row.add_child(slider)
+	host.add_child(row)
+	return slider
+
+func _clamped_particle_scale(value: Variant) -> float:
+	var scale := 1.0
+	if typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT:
+		scale = float(value)
+	elif typeof(value) == TYPE_STRING:
+		scale = (value as String).to_float()
+	if scale <= 0.0 or is_nan(scale) or is_inf(scale):
+		scale = 1.0
+	return clampf(scale, 0.05, 4.0)
+
+func _on_hud_text_scale_changed(value: float) -> void:
+	var clamped := RoadmapWorld.clamp_text_scale(value)
+	SettingsManager.set_roadmap_value(RoadmapWorld.KEY_HUD_TEXT_SCALE, clamped)
+	if is_instance_valid(_hud_text_scale_slider) and not is_equal_approx(_hud_text_scale_slider.value, clamped):
+		_hud_text_scale_slider.set_value_no_signal(clamped)
+
+func _on_particle_scale_changed(value: float) -> void:
+	var clamped := _clamped_particle_scale(value)
+	SettingsManager.set_roadmap_value("particle_scale", clamped)
+	if is_instance_valid(_particle_scale_slider) and not is_equal_approx(_particle_scale_slider.value, clamped):
+		_particle_scale_slider.set_value_no_signal(clamped)
 
 func _on_feature_toggle(enabled: bool, key: String) -> void:
 	SettingsManager.set_feature_enabled(key, enabled)
@@ -275,6 +339,7 @@ func _setup_focus_navigation() -> void:
 	for node in [
 		master_slider, music_slider, sfx_slider, fullscreen_check,
 		locale_option, high_contrast_check, colorblind_option, reduce_motion_check,
+		_hud_text_scale_slider, _particle_scale_slider,
 		leaderboard_endpoint, player_name_input, fetch_scores_button, submit_score_button,
 		back_button,
 	]:
@@ -307,6 +372,10 @@ func _describe_controls() -> void:
 	_accessibility.describe_control(fetch_scores_button, _t("R2DE_FETCH_SCORES"), "Fetch the online leaderboard")
 	_accessibility.describe_control(submit_score_button, _t("R2DE_SUBMIT_SCORE"), "Submit the current high score")
 	_accessibility.describe_control(back_button, _t("R2DE_BACK"), "Return to the main menu")
+	if is_instance_valid(_hud_text_scale_slider):
+		_accessibility.describe_control(_hud_text_scale_slider, _t("R2DE_HUD_TEXT_SCALE"), "Adjust HUD text size")
+	if is_instance_valid(_particle_scale_slider):
+		_accessibility.describe_control(_particle_scale_slider, _t("R2DE_PARTICLE_SCALE"), "Adjust particle intensity")
 
 func _apply_localized_texts() -> void:
 	if is_instance_valid(title_label):
@@ -329,6 +398,15 @@ func _apply_localized_texts() -> void:
 			node = get_node_or_null("Panel/TabContainer/LeaderboardTab/" + name)
 		if node is Label:
 			(node as Label).text = _t(String(labels[name]), name)
+	if is_instance_valid(feature_toggles):
+		for child in feature_toggles.get_children():
+			if child is CheckButton and String(child.name).begins_with("FeatureToggle_"):
+				var key := String(child.name).trim_prefix("FeatureToggle_")
+				(child as CheckButton).text = _t("R2DE_FEATURE_" + key, key)
+	if is_instance_valid(_hud_text_scale_label):
+		_hud_text_scale_label.text = _t("R2DE_HUD_TEXT_SCALE")
+	if is_instance_valid(_particle_scale_label):
+		_particle_scale_label.text = _t("R2DE_PARTICLE_SCALE")
 	fullscreen_check.text = _t("R2DE_FULLSCREEN", "FULLSCREEN")
 	high_contrast_check.text = _t("R2DE_HIGH_CONTRAST")
 	reduce_motion_check.text = _t("R2DE_REDUCE_MOTION")

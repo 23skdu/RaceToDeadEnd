@@ -241,7 +241,7 @@ func test_options_roadmap_controls_and_toggles() -> void:
 	assert_not_null(options.get_node_or_null("OnlineLeaderboard"))
 	assert_not_null(options.locale_option)
 	assert_eq(options.locale_option.item_count, LocalizationUtilScript.SUPPORTED_LOCALES.size())
-	assert_eq(options.feature_toggles.get_child_count(), Constants.ROADMAP_FEATURE_KEYS.size())
+	assert_eq(options.feature_toggles.get_child_count(), Constants.ALL_FEATURE_KEYS.size())
 	options._on_locale_selected(1)
 	assert_eq(TranslationServer.get_locale(), "es")
 	options._on_high_contrast_toggled(true)

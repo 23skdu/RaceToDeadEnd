@@ -179,6 +179,16 @@ func test_fuzz_roadmap_ui_handlers() -> void:
 		options._on_high_contrast_toggled(_rng.randf() < 0.5)
 		options._on_colorblind_selected(_rng.randi() % modes.size())
 		options._on_reduce_motion_toggled(_rng.randf() < 0.5)
+		options._on_hud_text_scale_changed(_rng.randf_range(-2.0, 8.0))
+		var hud_scale := float(SettingsManager.get_roadmap_value("hud_text_scale", 1.0))
+		assert_true(hud_scale >= 0.5 and hud_scale <= 3.0, "HUD scale must stay clamped")
+		options._on_particle_scale_changed(_rng.randf_range(-2.0, 8.0))
+		var particle_scale := float(SettingsManager.get_roadmap_value("particle_scale", 1.0))
+		assert_true(particle_scale >= 0.05 and particle_scale <= 4.0, "Particle scale must stay clamped")
+		var feature_key: String = Constants.ALL_FEATURE_KEYS[_rng.randi() % Constants.ALL_FEATURE_KEYS.size()]
+		var feature_value := _rng.randf() < 0.5
+		options._on_feature_toggle(feature_value, feature_key)
+		assert_eq(SettingsManager.is_feature_enabled(feature_key, not feature_value), feature_value)
 		var entries: Array = []
 		for j in _rng.randi_range(0, 4):
 			entries.append({"player": _rand_string("P"), "score": _rng.randi_range(0, 100000)})
