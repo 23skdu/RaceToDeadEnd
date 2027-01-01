@@ -46,6 +46,19 @@ func _ready() -> void:
 	_init_gpu_particles()
 	_init_wet_reflection()
 	_set_weather(WeatherType.CLEAR)
+	if SettingsManager and SettingsManager.has_signal("roadmap_value_changed") and not SettingsManager.roadmap_value_changed.is_connected(_on_roadmap_value_changed):
+		SettingsManager.roadmap_value_changed.connect(_on_roadmap_value_changed)
+
+func _on_roadmap_value_changed(key: String, _value: Variant) -> void:
+	if key == RoadmapFx.PARTICLE_SCALE_SETTING:
+		refresh_particle_amounts()
+
+## Recompute rain/splash particle counts from the live particle_scale setting.
+func refresh_particle_amounts() -> void:
+	if is_instance_valid(_rain_particles):
+		_rain_particles.amount = RoadmapFx.scaled_particle_amount(Constants.RAIN_DROP_COUNT)
+	if is_instance_valid(_splash_particles):
+		_splash_particles.amount = RoadmapFx.scaled_particle_amount(64)
 
 func _init_gpu_particles() -> void:
 	_rain_particles = GPUParticles2D.new()

@@ -22,6 +22,19 @@ func before_each():
 		GameManager.upgrade_levels[key] = 1
 	GameManager.state = GameManager.GameState.MENU
 
+func test_particle_amounts_refresh_live_from_settings():
+	var player = _create_player()
+	SettingsManager.set_roadmap_value("particle_scale", 1.0)
+	player.refresh_particle_amounts()
+	assert_eq(player._boost_exhaust.amount, 64)
+	assert_eq(player._muzzle_flash.amount, 12)
+	assert_eq(player._boost_trail.amount, 96)
+	SettingsManager.set_roadmap_value("particle_scale", 2.0)
+	assert_eq(player._boost_exhaust.amount, 128, "Particle scale change should apply live")
+	assert_eq(player._boost_trail.amount, 192)
+	SettingsManager.set_roadmap_value("particle_scale", 1.0)
+	assert_eq(player._boost_exhaust.amount, 64)
+
 func _create_player():
 	ProjectSettings.set_setting("physics/common/physics_interpolation", false)
 	var player = InterceptorScene.instantiate()

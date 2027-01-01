@@ -88,6 +88,8 @@ func _ready() -> void:
 	_setup_lights()
 	_setup_particles()
 	_setup_explosion_pool()
+	if SettingsManager and SettingsManager.has_signal("roadmap_value_changed") and not SettingsManager.roadmap_value_changed.is_connected(_on_roadmap_value_changed):
+		SettingsManager.roadmap_value_changed.connect(_on_roadmap_value_changed)
 	$Camera2D.position.y = Constants.CAMERA_Y_OFFSET
 	$Camera2D.position_smoothing_enabled = false
 	var bl = GameManager.upgrade_levels.get("boost_capacity", 1)
@@ -531,6 +533,21 @@ func _apply_sprite_interpolation() -> void:
 		return
 	var alpha: float = Engine.get_physics_interpolation_fraction()
 	sprite.transform = RoadmapFx.interpolate_transform(_prev_sprite_transform, _target_sprite_transform, alpha)
+
+func _on_roadmap_value_changed(key: String, _value: Variant) -> void:
+	if key == RoadmapFx.PARTICLE_SCALE_SETTING:
+		refresh_particle_amounts()
+
+## Recompute GPU particle counts from the live particle_scale setting.
+func refresh_particle_amounts() -> void:
+	if is_instance_valid(_boost_exhaust):
+		_boost_exhaust.amount = RoadmapFx.scaled_particle_amount(64)
+	if is_instance_valid(_muzzle_flash):
+		_muzzle_flash.amount = RoadmapFx.scaled_particle_amount(12)
+	if is_instance_valid(_boost_trail):
+		_boost_trail.amount = RoadmapFx.scaled_particle_amount(96)
+	if is_instance_valid(_boost_smoke):
+		_boost_smoke.amount = RoadmapFx.scaled_particle_amount(48)
 
 func _setup_particles() -> void:
 	# Boost exhaust trail

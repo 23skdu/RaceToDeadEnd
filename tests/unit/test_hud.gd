@@ -5,6 +5,15 @@ func _create_hud():
 	add_child_autofree(hud)
 	return hud
 
+func test_hud_text_scale_applies_live_from_settings():
+	var hud = _create_hud()
+	SettingsManager.set_roadmap_value("hud_text_scale", 2.0)
+	assert_almost_eq(hud.hud_text_scale, 2.0, 0.0001, "HUD should apply a live hud_text_scale change")
+	SettingsManager.set_roadmap_value("hud_text_scale", 99.0)
+	assert_almost_eq(hud.hud_text_scale, 3.0, 0.0001, "Live scale should clamp to 3.0")
+	SettingsManager.set_roadmap_value("hud_text_scale", 1.0)
+	assert_almost_eq(hud.hud_text_scale, 1.0, 0.0001)
+
 func test_hud_score_update():
 	var hud = _create_hud()
 	hud._on_score_updated(1234)

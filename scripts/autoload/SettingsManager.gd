@@ -5,6 +5,7 @@ signal music_track_changed(track_id: String)
 signal high_contrast_changed(enabled: bool)
 signal colorblind_mode_changed(mode: String)
 signal feature_toggle_changed(feature: String, enabled: bool)
+signal roadmap_value_changed(key: String, value: Variant)
 
 const InputRemapUtil = preload("res://scripts/scenes/ui/InputRemap.gd")
 
@@ -246,3 +247,4 @@ func set_roadmap_value(key: String, value: Variant) -> void:
 		return
 	_config.set_value(ROADMAP_SECTION, key, value)
 	save_settings()
+	roadmap_value_changed.emit(key, value)

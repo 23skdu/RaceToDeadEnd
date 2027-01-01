@@ -55,6 +55,8 @@ const BOSS_DISPLAY_NAMES: Dictionary = {
 }
 
 func _ready() -> void:
+	if SettingsManager.has_signal("roadmap_value_changed") and not SettingsManager.roadmap_value_changed.is_connected(_on_roadmap_value_changed):
+		SettingsManager.roadmap_value_changed.connect(_on_roadmap_value_changed)
 	GameManager.score_updated.connect(_on_score_updated)
 	GameManager.health_updated.connect(_on_health_updated)
 	GameManager.multiplier_updated.connect(_on_multiplier_updated)
@@ -119,6 +121,10 @@ func apply_hud_text_scale(scale: float) -> void:
 	for label in _rich_labels():
 		var base := int(_rich_base_sizes.get(label.get_instance_id(), 16))
 		label.add_theme_font_size_override("normal_font_size", RoadmapWorld.scaled_font_size(base, hud_text_scale))
+
+func _on_roadmap_value_changed(key: String, value: Variant) -> void:
+	if key == RoadmapWorld.KEY_HUD_TEXT_SCALE:
+		apply_hud_text_scale(RoadmapWorld.clamp_text_scale(value))
 
 func set_hud_text_scale(scale: float) -> void:
 	SettingsManager.set_roadmap_value(RoadmapWorld.KEY_HUD_TEXT_SCALE, scale)

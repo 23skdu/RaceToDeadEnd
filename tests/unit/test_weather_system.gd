@@ -15,6 +15,16 @@ func _create_weather():
 	add_child_autofree(ws)
 	return ws
 
+func test_weather_particle_amounts_refresh_live():
+	var ws = _create_weather()
+	SettingsManager.set_roadmap_value("particle_scale", 1.0)
+	ws.refresh_particle_amounts()
+	assert_eq(ws._rain_particles.amount, Constants.RAIN_DROP_COUNT)
+	SettingsManager.set_roadmap_value("particle_scale", 0.5)
+	assert_eq(ws._rain_particles.amount, int(Constants.RAIN_DROP_COUNT * 0.5), "Rain count should follow live particle scale")
+	assert_eq(ws._splash_particles.amount, 32)
+	SettingsManager.set_roadmap_value("particle_scale", 1.0)
+
 func test_weather_type_enum():
 	var ws = load("res://scripts/scenes/world/WeatherSystem.gd")
 	assert_eq(ws.WeatherType.CLEAR, 0, "CLEAR = 0")

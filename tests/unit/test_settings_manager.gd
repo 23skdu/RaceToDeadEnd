@@ -99,6 +99,12 @@ func test_colorblind_mode_round_trip():
 	_sm.set_colorblind_mode("invalid_mode")
 	assert_eq(_sm.get_colorblind_mode(), "none")
 
+func test_roadmap_value_changed_signal_emits_on_set():
+	watch_signals(_sm)
+	_sm.set_roadmap_value("hud_text_scale", 1.5)
+	assert_signal_emitted_with_parameters(_sm, "roadmap_value_changed", ["hud_text_scale", 1.5])
+	_sm.set_roadmap_value("hud_text_scale", 1.0)
+
 func test_feature_registry_covers_every_canonical_key():
 	assert_eq(Constants.ALL_FEATURE_KEYS.size(), 17, "Registry should list every feature toggle")
 	assert_eq(Constants.FEATURE_DEFAULTS.size(), Constants.ALL_FEATURE_KEYS.size(), "Each key needs a default")
