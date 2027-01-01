@@ -1,6 +1,7 @@
 extends Node
 
 const RoadmapWorld = preload("res://scripts/utils/RoadmapWorld.gd")
+const RoadmapFx = preload("res://scripts/utils/RoadmapFx.gd")
 
 const BULLET_SCENE = preload("res://scenes/weapons/Bullet.tscn")
 const MINE_SCENE = preload("res://scenes/weapons/Mine.tscn")
@@ -555,15 +556,9 @@ func _on_enemy_destroyed_flash(enemy: Node) -> void:
 		return
 	spawn_explosion_flash(enemy.global_position, Color(1.0, 0.45, 0.1, 1.0))
 
-## Pooled-style explosion flash light attached to the world.
+## Pooled explosion flash light attached to the world (shared RoadmapFx pool).
 func spawn_explosion_flash(pos: Vector2, color: Color) -> PointLight2D:
-	var light := RoadmapWorld.make_flash_light(color)
-	light.position = pos
-	world.add_child(light)
-	var tween := create_tween()
-	tween.tween_property(light, "energy", 0.0, 0.45)
-	tween.tween_callback(light.queue_free)
-	return light
+	return RoadmapFx.spawn_explosion_flash(world, pos, color, 0.45, 3.0)
 
 func _apply_weather_lut() -> void:
 	if not is_instance_valid(_grade_overlay):

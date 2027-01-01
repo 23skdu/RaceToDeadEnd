@@ -247,6 +247,43 @@ func test_cloud_recycles_when_offscreen():
 	ws._update_clouds(0.1)
 	assert_lt(cloud.position.x, 0.0, "Cloud should wrap to left side")
 
+func test_clouds_are_pooled_when_weather_clears():
+	var ws = _create_weather()
+	ws._set_weather(ws.WeatherType.STORM)
+	ws._spawn_cloud()
+	var cloud = ws.active_clouds[0]
+	ws._set_weather(ws.WeatherType.CLEAR)
+	ws._update_clouds(0.1)
+	assert_eq(ws.active_clouds.size(), 0, "Clear weather should deactivate clouds")
+	assert_false(cloud.visible, "Pooled cloud should hide instead of freeing")
+	assert_false(cloud.is_queued_for_deletion(), "Pooled cloud should not be freed")
+	assert_true(ws._cloud_pool.has(cloud))
+	ws._set_weather(ws.WeatherType.ACID_RAIN)
+	ws._spawn_cloud()
+	assert_eq(ws.active_clouds[0], cloud, "Cloud pool should reuse the released cloud")
+	assert_true(cloud.visible)
+
+func test_lightning_bolt_and_flash_are_pooled():
+	var ws = _create_weather()
+	ws._set_weather(ws.WeatherType.STORM)
+	ws._create_lightning_bolt(Vector2(0, -400))
+	var bolt: Line2D = null
+	for child in ws.lightning_container.get_children():
+		if child is Line2D:
+			bolt = child
+	assert_not_null(bolt)
+	ws._release_lightning_bolt(bolt)
+	assert_false(bolt.visible)
+	assert_true(ws._bolt_pool.has(bolt))
+	var flash = ws._create_lightning_flash(Vector2.ZERO)
+	ws.lightning_container.add_child(flash)
+	ws._release_lightning_flash(flash)
+	assert_false(flash.visible)
+	assert_eq(flash.get_parent(), ws.lightning_container, "Released flash should stay hidden under the container")
+	assert_true(ws._flash_pool.has(flash))
+	var flash2 = ws._create_lightning_flash(Vector2(10, 10))
+	assert_eq(flash2, flash, "Flash pool should reuse the released ColorRect")
+
 func test_rain_particles_color_acid_rain():
 	var ws = _create_weather()
 	ws._set_weather(ws.WeatherType.ACID_RAIN)

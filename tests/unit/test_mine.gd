@@ -181,6 +181,22 @@ func test_explode_creates_polygon_flash():
 			break
 	assert_true(flash_found, "Explosion should create Polygon2D flash")
 
+func test_flash_is_reused_across_explosions():
+	var parent = Node2D.new()
+	add_child_autofree(parent)
+	var m = Mine.new()
+	parent.add_child(m)
+	m._show_pooled_flash()
+	var first_flash = m._flash
+	assert_not_null(first_flash)
+	assert_true(first_flash.visible)
+	assert_eq(first_flash.get_parent(), parent)
+	m.on_pool_acquire()
+	assert_false(first_flash.visible, "Pool acquire should hide the reused flash")
+	m._show_pooled_flash()
+	assert_eq(m._flash, first_flash, "Same mine should reuse its flash Polygon2D")
+	assert_true(first_flash.visible)
+
 func test_explode_calls_object_pool_release():
 	var m = Mine.new()
 	add_child_autofree(m)

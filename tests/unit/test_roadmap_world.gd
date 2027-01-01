@@ -221,7 +221,7 @@ func test_game_music_lighting_bbcode_and_weather_lut() -> void:
 	assert_true(game.bbcode_for_damage("-5", 5).contains("#ff3366"))
 	var flash: PointLight2D = game.spawn_explosion_flash(Vector2(12, 34), Color.RED)
 	assert_not_null(flash)
-	assert_eq(flash.position, Vector2(12, 34))
+	assert_eq(flash.global_position, Vector2(12, 34), "Pooled flash should sit at the requested global position under the scaled World")
 	var boss := Node2D.new()
 	add_child_autofree(boss)
 	game._on_boss_spawned_flash(boss)

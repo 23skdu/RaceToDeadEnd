@@ -125,6 +125,22 @@ func test_explosion_flash_helper_is_gated() -> void:
 	SettingsManager.set_feature_enabled(RoadmapFx.FEATURE_LIGHTING_EFFECTS, false)
 	assert_null(RoadmapFx.spawn_explosion_flash(player.get_parent(), Vector2.ZERO), "Flash helper should be gated")
 
+func test_explosion_flash_pool_reuses_released_lights():
+	var player: Node = _create_player()
+	var host: Node = player.get_parent()
+	var first: PointLight2D = RoadmapFx.spawn_explosion_flash(host, Vector2(10.0, 20.0))
+	assert_not_null(first)
+	RoadmapFx._release_flash_light(first)
+	assert_false(first.visible, "Released flash should hide")
+	assert_false(first.is_queued_for_deletion(), "Released flash should be pooled, not freed")
+	assert_eq(RoadmapFx.pooled_flash_light_count(host), 1)
+	var second: PointLight2D = RoadmapFx.spawn_explosion_flash(host, Vector2(30.0, 40.0), Color.CYAN, 0.3, 2.0)
+	assert_eq(second, first, "Pool should hand back the released light")
+	assert_eq(second.color, Color.CYAN)
+	assert_almost_eq(second.energy, 2.0, 0.001)
+	assert_true(second.visible)
+	RoadmapFx._release_flash_light(second)
+
 func test_light_occluder_resources_are_created_and_gated() -> void:
 	var points := PackedVector2Array([Vector2.ZERO, Vector2(10.0, 0.0), Vector2(10.0, 10.0)])
 	var polygon: OccluderPolygon2D = RoadmapFx.make_occluder_polygon(points, true)

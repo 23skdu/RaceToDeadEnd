@@ -92,6 +92,7 @@ static func release_static_caches() -> void:
 		rfx_script._glow_texture_cache.clear()
 		rfx_script._ring_texture_cache.clear()
 		rfx_script._weather_lut_cache.clear()
+		rfx_script.clear_flash_light_pool()
 
 
 func run() -> void:

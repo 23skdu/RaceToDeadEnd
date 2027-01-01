@@ -17,6 +17,9 @@ const LUT_SIZE: int = 16
 static var _glow_texture_cache: Dictionary = {}
 static var _ring_texture_cache: Dictionary = {}
 static var _weather_lut_cache: Dictionary = {}
+# Pooled explosion flash lights keyed by parent instance id (roadmap step 5).
+static var _flash_light_pool: Dictionary = {}
+const FLASH_POOL_SIZE_PER_PARENT: int = 8
 
 
 static func gpu_effects_enabled() -> bool:
@@ -125,21 +128,68 @@ static func make_explosion_emitter() -> GPUParticles2D:
 static func spawn_explosion_flash(parent: Node, world_position: Vector2, tint: Color = Color(1.0, 0.55, 0.25, 1.0), duration: float = 0.3, energy: float = 3.0) -> PointLight2D:
 	if not lighting_effects_enabled() or not parent or not parent.is_inside_tree():
 		return null
-	var light := PointLight2D.new()
+	var light := _acquire_flash_light(parent)
 	light.name = "ExplosionFlash"
-	light.texture = make_glow_texture(64, Color.WHITE)
-	light.texture_scale = 3.0
+	light.modulate = Color.WHITE
 	light.color = tint
 	light.energy = maxf(energy, 0.0)
-	parent.add_child(light)
+	light.visible = true
 	light.global_position = world_position
 	var tween := parent.create_tween()
 	tween.tween_property(light, "energy", 0.0, clampf(duration, 0.02, 2.0))
-	tween.tween_callback(func():
-		if is_instance_valid(light):
-			light.queue_free()
-	)
+	tween.tween_callback(_release_flash_light.bind(light))
 	return light
+
+static func _acquire_flash_light(parent: Node) -> PointLight2D:
+	var key := parent.get_instance_id()
+	var pool: Array = _flash_light_pool.get(key, [])
+	while pool.size() > 0:
+		var candidate: PointLight2D = pool.pop_back()
+		if is_instance_valid(candidate):
+			_flash_light_pool[key] = pool
+			if candidate.get_parent() != parent:
+				if candidate.get_parent():
+					candidate.get_parent().remove_child(candidate)
+				parent.add_child(candidate)
+			candidate.texture = make_glow_texture(64, Color.WHITE)
+			candidate.texture_scale = 3.0
+			return candidate
+	var light := PointLight2D.new()
+	light.texture = make_glow_texture(64, Color.WHITE)
+	light.texture_scale = 3.0
+	parent.add_child(light)
+	return light
+
+static func _release_flash_light(light: PointLight2D) -> void:
+	if not is_instance_valid(light):
+		return
+	light.energy = 0.0
+	light.visible = false
+	var parent := light.get_parent()
+	if parent == null:
+		light.queue_free()
+		return
+	var key := parent.get_instance_id()
+	var pool: Array = _flash_light_pool.get(key, [])
+	if pool.size() >= FLASH_POOL_SIZE_PER_PARENT:
+		light.queue_free()
+		return
+	if not pool.has(light):
+		pool.append(light)
+	_flash_light_pool[key] = pool
+
+static func pooled_flash_light_count(parent: Node) -> int:
+	if parent == null:
+		return 0
+	var pool: Array = _flash_light_pool.get(parent.get_instance_id(), [])
+	var valid := 0
+	for light in pool:
+		if is_instance_valid(light):
+			valid += 1
+	return valid
+
+static func clear_flash_light_pool() -> void:
+	_flash_light_pool.clear()
 
 
 static func make_occluder_polygon(points: PackedVector2Array, closed: bool = true) -> OccluderPolygon2D:

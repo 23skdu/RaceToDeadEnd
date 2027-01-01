@@ -19,6 +19,14 @@ var highway_ref: Node = null
 var active_clouds: Array[Node2D] = []
 var white_texture: Texture2D
 
+# Reusable lightning/cloud visuals (roadmap step 5): hidden instead of freed.
+var _bolt_pool: Array[Line2D] = []
+var _flash_pool: Array[ColorRect] = []
+var _cloud_pool: Array[Node2D] = []
+const BOLT_POOL_SIZE: int = 4
+const FLASH_POOL_SIZE: int = 4
+const CLOUD_POOL_SIZE: int = 8
+
 var _rain_particles: GPUParticles2D
 var _rain_particle_material: ParticleProcessMaterial
 var _splash_particles: GPUParticles2D
@@ -213,7 +221,7 @@ func _update_clouds(delta: float) -> void:
 				cloud.position.x = -100
 	else:
 		for cloud in active_clouds:
-			cloud.queue_free()
+			_release_cloud(cloud)
 		active_clouds.clear()
 
 func _update_acid_rain_damage(delta: float) -> void:
@@ -251,11 +259,7 @@ func _spawn_lightning_strike() -> void:
 	
 	var tween = create_tween()
 	tween.tween_property(flash, "modulate:a", 0.0, 0.3)
-	tween.tween_callback(
-		func():
-			if is_instance_valid(flash):
-				flash.queue_free()
-	)
+	tween.tween_callback(_release_lightning_flash.bind(flash))
 	
 	lightning_strike.emit(strike_pos)
 	AudioManager.play_lightning_strike(strike_pos)
@@ -266,62 +270,133 @@ func _spawn_lightning_strike() -> void:
 			if player_ref.has_method("take_damage"):
 				player_ref.take_damage(Constants.LIGHTNING_DAMAGE)
 
+func _acquire_lightning_bolt() -> Line2D:
+	while _bolt_pool.size() > 0:
+		var bolt: Line2D = _bolt_pool.pop_back()
+		if is_instance_valid(bolt):
+			return bolt
+	return Line2D.new()
+
+func _release_lightning_bolt(bolt: Line2D) -> void:
+	if not is_instance_valid(bolt):
+		return
+	bolt.visible = false
+	if _bolt_pool.size() < BOLT_POOL_SIZE and not _bolt_pool.has(bolt):
+		_bolt_pool.append(bolt)
+	else:
+		bolt.queue_free()
+
 func _create_lightning_bolt(start_pos: Vector2) -> void:
-	var bolt = Line2D.new()
+	var bolt := _acquire_lightning_bolt()
 	bolt.width = 3.0
 	bolt.default_color = Constants.LIGHTNING_BOLT_COLOR
-	
+	bolt.modulate = Color.WHITE
+	bolt.visible = true
+
 	var points = PackedVector2Array()
 	var current = start_pos
 	points.append(current)
-	
+
 	for i in 8:
 		current.y += 50.0
 		current.x += randf_range(-30, 30)
 		points.append(current)
-	
+
 	bolt.points = points
-	lightning_container.add_child(bolt)
-	
+	if bolt.get_parent() != lightning_container:
+		if bolt.get_parent():
+			bolt.get_parent().remove_child(bolt)
+		lightning_container.add_child(bolt)
+
 	var tween = create_tween()
 	tween.tween_property(bolt, "modulate:a", 0.0, 0.2)
-	tween.tween_callback(
-		func():
-			if is_instance_valid(bolt):
-				bolt.queue_free()
-	)
+	tween.tween_callback(_release_lightning_bolt.bind(bolt))
+
+func _acquire_lightning_flash() -> ColorRect:
+	while _flash_pool.size() > 0:
+		var flash: ColorRect = _flash_pool.pop_back()
+		if is_instance_valid(flash):
+			return flash
+	return ColorRect.new()
+
+func _release_lightning_flash(flash: ColorRect) -> void:
+	if not is_instance_valid(flash):
+		return
+	flash.visible = false
+	# Stay parented (hidden) under the lightning container so the pooled node
+	# is freed with the scene instead of leaking as an unparented orphan.
+	if _flash_pool.size() < FLASH_POOL_SIZE and not _flash_pool.has(flash):
+		_flash_pool.append(flash)
+	else:
+		flash.queue_free()
 
 func _create_lightning_flash(pos: Vector2) -> Node:
-	var flash = ColorRect.new()
+	var flash := _acquire_lightning_flash()
 	flash.size = Vector2(200, 200)
 	flash.position = pos - Vector2(100, 100)
 	flash.color = Constants.LIGHTNING_FLASH_COLOR
+	flash.modulate = Color.WHITE
+	flash.visible = true
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return flash
 
-func _spawn_cloud() -> void:
-	var cloud = Node2D.new()
-	cloud.position = Vector2(randf_range(-100, 600), randf_range(-700, -350))
-	cloud.set_meta("speed", randf_range(15.0, 35.0))
-	
-	var cloud_body = Polygon2D.new()
+func _random_cloud_points() -> PackedVector2Array:
 	var points = PackedVector2Array()
 	var radius = randf_range(40, 70)
 	for i in 8:
 		var angle = (i / 8.0) * TAU
 		var r = radius * randf_range(0.6, 1.0)
 		points.append(Vector2(cos(angle) * r, sin(angle) * r * 0.5))
-	cloud_body.polygon = points
+	return points
+
+func _build_cloud() -> Node2D:
+	var cloud = Node2D.new()
+	var cloud_body = Polygon2D.new()
+	cloud_body.name = "CloudBody"
 	cloud_body.color = Constants.CLOUD_BODY_COLOR
 	cloud.add_child(cloud_body)
-	
-	if current_weather == WeatherType.ACID_RAIN or current_weather == WeatherType.STORM:
-		var glow = Polygon2D.new()
+	var glow = Polygon2D.new()
+	glow.name = "CloudGlow"
+	glow.color = Constants.CLOUD_GLOW_COLOR
+	cloud.add_child(glow)
+	return cloud
+
+func _refresh_cloud(cloud: Node2D) -> void:
+	cloud.position = Vector2(randf_range(-100, 600), randf_range(-700, -350))
+	cloud.set_meta("speed", randf_range(15.0, 35.0))
+	cloud.visible = true
+	var points := _random_cloud_points()
+	var body := cloud.get_node_or_null("CloudBody") as Polygon2D
+	if body:
+		body.polygon = points
+	var glow := cloud.get_node_or_null("CloudGlow") as Polygon2D
+	if glow:
 		glow.polygon = points
-		glow.color = Constants.CLOUD_GLOW_COLOR
-		cloud.add_child(glow)
-	
-	cloud_container.add_child(cloud)
+		glow.visible = current_weather == WeatherType.ACID_RAIN or current_weather == WeatherType.STORM
+
+func _acquire_cloud() -> Node2D:
+	while _cloud_pool.size() > 0:
+		var cloud: Node2D = _cloud_pool.pop_back()
+		if is_instance_valid(cloud):
+			return cloud
+	return _build_cloud()
+
+func _release_cloud(cloud: Node2D) -> void:
+	if not is_instance_valid(cloud):
+		return
+	cloud.visible = false
+	if _cloud_pool.size() < CLOUD_POOL_SIZE and not _cloud_pool.has(cloud):
+		_cloud_pool.append(cloud)
+	else:
+		cloud.queue_free()
+
+func _spawn_cloud() -> void:
+	var cloud := _acquire_cloud()
+	_refresh_cloud(cloud)
+	if cloud.get_parent() != cloud_container:
+		if cloud.get_parent():
+			cloud.get_parent().remove_child(cloud)
+		cloud_container.add_child(cloud)
 	active_clouds.append(cloud)
 
 func _set_weather(type: WeatherType) -> void:
