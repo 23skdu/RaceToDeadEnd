@@ -676,6 +676,14 @@ func _process(delta: float) -> void:
 		if Input.is_action_just_pressed("pause"):
 			_show_pause_menu()
 
+## Alt-tabbing (or losing window focus) mid-run should pause instead of
+## leaving the game running unattended (roadmap step 7).
+func _pause_on_focus_loss() -> void:
+	if _pause_menu or get_tree().paused:
+		return
+	if GameManager.state == GameManager.GameState.PLAYING:
+		_show_pause_menu()
+
 func _show_pause_menu() -> void:
 	if _pause_menu:
 		return
@@ -790,6 +798,8 @@ func _return_popup_label(pop: Label) -> void:
 		_popup_pool.append(pop)
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_pause_on_focus_loss()
 	if what == NOTIFICATION_PREDELETE:
 		for pop in _popup_pool:
 			if is_instance_valid(pop) and pop.get_parent() == null:

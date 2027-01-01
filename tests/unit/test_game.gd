@@ -36,6 +36,26 @@ func test_game_mini_boss_demo_is_non_pausing_and_non_progression():
 	demo._finish_demo()
 	assert_true(demo.is_queued_for_deletion(), "Finished mini demo should free itself")
 
+func test_game_pauses_on_focus_loss_while_playing():
+	var game = _create_game()
+	get_tree().paused = false
+	assert_eq(GameManager.state, GameManager.GameState.PLAYING)
+	game._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_true(get_tree().paused, "Focus loss should pause the run")
+	assert_not_null(game._pause_menu, "Focus loss should open the pause menu")
+	game._hide_pause_menu()
+	assert_false(get_tree().paused)
+	assert_null(game._pause_menu)
+	GameManager.state = GameManager.GameState.MENU
+	game._notification(NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	assert_false(get_tree().paused, "Focus loss outside gameplay should not pause")
+	assert_null(game._pause_menu)
+	GameManager.state = GameManager.GameState.PLAYING
+	get_tree().paused = true
+	game._pause_on_focus_loss()
+	assert_null(game._pause_menu, "Focus loss while already paused should not stack another menu")
+	get_tree().paused = false
+
 func test_game_restart_reloads_scene():
 	var game = _create_game()
 	assert_true(game.has_method("_restart_game"), "Restart method should exist")
